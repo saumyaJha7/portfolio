@@ -4,7 +4,11 @@ A dark, amber-accented single-page portfolio built with Next.js 16, React 19 and
 
 ## About
 
+<<<<<<< HEAD
 Saumya Jha — software engineer focused on backend systems, full-stack products, mobile apps, cloud infrastructure and AI-powered tools. Open to software engineering internships and full-time roles.
+=======
+Saumya Jha — 3rd Year BE IT student and Mobile App Developer , backend engineer, working on scalable systems, GenAI, cloud, and DevOps. Open to opportunities.
+>>>>>>> 7713320eee01f497fb26fd63be9e79bccfc1aa82
 
 - Portfolio: [saumyajha.xyz](https://saumyajha.xyz/)
 - GitHub: [@saumyaJha7](https://github.com/saumyaJha7)
