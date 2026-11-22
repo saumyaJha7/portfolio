@@ -1,58 +1,61 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+
+import React, { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+
 import { cn } from "@/lib/utils";
 
-export const LayoutTextFlip = ({
-  text = "Build Amazing",
-  words = ["Landing Pages", "Component Blocks", "Page Sections", "3D Shaders"],
-  duration = 3000,
+/**
+ * A small rotating focus line. The words are stacked and the column slides,
+ * so the chip is never empty during a swap. It stops completely for reduced
+ * motion, and the full list is available to screen readers.
+ */
+export function LayoutTextFlip({
+  text,
+  words,
+  duration = 3200,
+  className,
 }: {
-  text: string;
+  text?: string;
   words: string[];
   duration?: number;
-}) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  className?: string;
+}) {
+  const still = useReducedMotion();
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => (prevIndex + 1) % words.length);
-    }, duration);
-
-    return () => clearInterval(interval);
-  }, []);
+    if (still || words.length < 2) return;
+    const id = window.setInterval(
+      () => setIndex((current) => (current + 1) % words.length),
+      duration,
+    );
+    return () => window.clearInterval(id);
+  }, [duration, still, words.length]);
 
   return (
-    <>
-      <motion.span
-        layoutId="subtext"
-        className="text-2xl font-bold tracking-tight drop-shadow-lg md:text-4xl"
+    <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
+      {text ? <span className="text-sm text-muted-foreground">{text}</span> : null}
+      <span className="sr-only">Focus areas: {words.join(", ")}.</span>
+      <span
+        aria-hidden="true"
+        className="relative inline-flex h-8 items-start overflow-hidden rounded-md border border-brand/25 bg-brand/[0.07] px-2.5 text-sm font-medium text-brand"
       >
-        {text}
-      </motion.span>
-
-      <motion.span
-        layout
-        className="relative w-fit overflow-hidden rounded-md border border-transparent bg-white px-4 py-2 font-sans text-2xl font-bold tracking-tight text-black shadow-sm ring shadow-black/10 ring-black/10 drop-shadow-lg md:text-4xl dark:bg-neutral-900 dark:text-white dark:shadow-sm dark:ring-1 dark:shadow-white/10 dark:ring-white/10"
-      >
-        <AnimatePresence mode="popLayout">
-          <motion.span
-            key={currentIndex}
-            initial={{ y: -40, filter: "blur(10px)" }}
-            animate={{
-              y: 0,
-              filter: "blur(0px)",
-            }}
-            exit={{ y: 50, filter: "blur(10px)", opacity: 0 }}
-            transition={{
-              duration: 0.5,
-            }}
-            className={cn("inline-block whitespace-nowrap")}
-          >
-            {words[currentIndex]}
-          </motion.span>
-        </AnimatePresence>
-      </motion.span>
-    </>
+        <motion.span
+          animate={{ y: still ? 0 : `-${index * 2}rem` }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col"
+        >
+          {words.map((item) => (
+            <span
+              key={item}
+              className="flex h-8 shrink-0 items-center whitespace-nowrap"
+            >
+              {item}
+            </span>
+          ))}
+        </motion.span>
+      </span>
+    </span>
   );
-};
+}

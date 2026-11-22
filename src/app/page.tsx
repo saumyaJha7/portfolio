@@ -1,19 +1,21 @@
 import SiteHero from "@/components/site-hero";
 import Projects from "@/components/projects";
 import Experiences from "@/components/experiences";
-import BlogComingSoon from "@/components/blog-coming-soon";
-import Books from "@/components/books";
+import Skills from "@/components/skills";
+import Writing from "@/components/writing";
 import About from "@/components/about";
+import Contact from "@/components/contact";
 
 export default function Home() {
   return (
     <>
       <SiteHero />
-      <Projects limit={4} />
+      <Projects />
       <Experiences />
-      <BlogComingSoon limit={2} />
-      <Books />
+      <Skills />
+      <Writing limit={2} />
       <About />
+      <Contact />
     </>
   );
 }

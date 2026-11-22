@@ -1,126 +1,110 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+
+import { SectionHead } from "@/components/section-head";
+import { Reveal } from "@/components/reveal";
 import { Highlight } from "@/components/ui/highlight";
-import { Code2, Server, Cloud, Brain, Database } from "lucide-react";
 
-const skills = [
-  { name: "React and Next.js", icon: Code2 },
-  { name: "Node.js and Express", icon: Server },
-  { name: "MongoDB and PostgreSQL", icon: Database },
-  { name: "GenAI and LLMs", icon: Brain },
-  { name: "Cloud and AWS", icon: Cloud },
-];
-
-const techGroups = [
+const principles = [
   {
-    title: "App Development",
-    items: ["React", "Next.js", "TypeScript", "React Native", "Expo", "Tailwind CSS"],
+    title: "Keep trust boundaries explicit",
+    detail:
+      "Secrets and privileged reads stay on the server. The client gets what it needs and nothing more.",
   },
   {
-    title: "Backend Engineering",
-    items: ["Node.js", "Express.js", "NestJS", "REST APIs", "WebSockets", "OpenAPI"],
+    title: "Model ownership in the data layer",
+    detail:
+      "Authorization belongs in the schema and the query, not only in the interface.",
   },
   {
-    title: "Data & Security",
-    items: ["PostgreSQL", "MongoDB", "Redis", "Prisma", "JWT", "OAuth 2.0", "RBAC"],
-  },
-  {
-    title: "Production & Operations",
-    items: [
-      "Docker",
-      "AWS",
-      "Linux",
-      "Git",
-      "GitHub Actions",
-      "CI/CD",
-      "Jest",
-      "Playwright",
-      "Sentry",
-      "Nginx",
-      "BullMQ",
-    ],
+    title: "Prefer observable, reversible systems",
+    detail:
+      "Health checks, clear errors and boring deployment paths make production easier to reason about.",
   },
 ];
 
 export default function About() {
   return (
-    <section id="about" className="scroll-mt-24 pt-16 pb-4 sm:pt-20 sm:pb-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        viewport={{ once: true }}
-        className="card-chai rounded-[calc(var(--radius)+8px)] p-6 sm:p-10"
+    <section
+      id="about"
+      aria-labelledby="about-title"
+      className="scroll-mt-24 py-16 sm:py-24"
+    >
+      <SectionHead
+        id="about-title"
+        eyebrow="05 — About"
+        title="Backend-first, product-minded."
       >
-        <div className="grid gap-10 md:grid-cols-2">
-          <div className="space-y-5">
-            <h2 className="text-2xl font-medium sm:text-[30px]">
-              Building things for app and web both
-            </h2>
-            <div className="space-y-5 leading-relaxed text-neutral-700 dark:text-neutral-400">
+        I care about the parts of a product that are easy to ignore{" "}
+        <Highlight>until they break</Highlight>.
+      </SectionHead>
+
+      <Reveal>
+        <div className="card-chai p-6 sm:p-8 lg:p-10">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-14">
+            <div className="space-y-5 text-sm leading-relaxed text-muted-foreground sm:text-base">
               <p>
-                Backend focused developer working on{" "}
-                <Highlight>scalable systems and APIs</Highlight> that stay
-                reliable as they grow.
+                I&apos;m a software engineer who likes the layer where product
+                behavior meets systems design: APIs, data models, auth
+                boundaries and the operational details that decide whether
+                something holds up.
               </p>
               <p>
-                I build with <Highlight>generative AI in real workflows</Highlight>,
-                using LLMs where they solve a clear problem.
+                Most of my work starts with a backend and a data model, then
+                grows into a web or mobile client. That has meant a server-side
+                code judge, a PDF-grounded study assistant, a voice-driven
+                calendar agent and a payment-enabled legal platform.
               </p>
               <p>
-                Currently learning more about{" "}
-                <Highlight>cloud and DevOps practices</Highlight> for deploying
-                and maintaining production systems.
+                I&apos;m currently going deeper into distributed systems, cloud
+                infrastructure and production operations. I&apos;m open to
+                software engineering internships and full-time roles.
               </p>
             </div>
-          </div>
 
-          <div className="space-y-4">
-            <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              What I work with
-            </h3>
-            <div className="grid grid-cols-1 gap-3">
-              {skills.map((skill) => (
-                <div
-                  key={skill.name}
-                  className="card-chai flex items-center gap-3 p-3 sm:opacity-90 sm:hover:opacity-100"
-                >
-                  <skill.icon className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-montserrat text-sm font-semibold">
-                    {skill.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-10 flex flex-col gap-6 md:flex-row md:gap-10">
-          <h3 className="shrink-0 text-xs font-medium tracking-wider text-muted-foreground uppercase md:w-48">
-            Technologies
-          </h3>
-          <div className="flex-1 space-y-6">
-            {techGroups.map((group) => (
-              <div key={group.title}>
-                <h4 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                  {group.title}
-                </h4>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {group.items.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded border border-gray-300 px-2.5 py-1 text-xs text-gray-700 dark:border-gray-700 dark:text-gray-400"
-                    >
-                      {tech}
-                    </span>
+            <div className="space-y-5">
+              <div className="rounded-lg border border-white/10 bg-white/[0.02] p-5">
+                <p className="eyebrow">How I work</p>
+                <ul className="mt-4 space-y-4">
+                  {principles.map((principle) => (
+                    <li key={principle.title}>
+                      <p className="text-sm font-medium text-foreground">
+                        {principle.title}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {principle.detail}
+                      </p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
-            ))}
+
+              <div className="rounded-lg border border-white/10 bg-white/[0.02] p-5">
+                <p className="eyebrow">Currently</p>
+                <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                  <li>Information Technology undergraduate.</li>
+                  <li>
+                    Going deeper into distributed systems, cloud infrastructure
+                    and production operations.
+                  </li>
+                  <li>
+                    Open to software engineering internships and full-time
+                    roles.
+                  </li>
+                </ul>
+                <a
+                  href="#contact"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand/80"
+                >
+                  Get in touch
+                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
-      </motion.div>
+      </Reveal>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -12,21 +12,43 @@ interface BlogCardProps {
   title: string;
   imageUrl: string;
   articleUrl: string;
+  /** Set on the first card of the full writing index, where it is above the fold. */
+  priority?: boolean;
 }
 
-export function BlogCard({ title, imageUrl, articleUrl }: BlogCardProps) {
+export function BlogCard({
+  title,
+  imageUrl,
+  articleUrl,
+  priority = false,
+}: BlogCardProps) {
+  const still = useReducedMotion();
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      initial={still ? false : { opacity: 0, y: 20 }}
+      whileInView={still ? undefined : { opacity: 1, y: 0 }}
+      transition={{ duration: still ? 0 : 0.3 }}
       viewport={{ once: true }}
       className="h-full"
     >
-      <Link href={articleUrl} target="_blank" rel="noopener noreferrer" className="block h-full">
+      <Link
+        href={articleUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Read ${title} on Medium`}
+        className="block h-full"
+      >
         <Card className="h-full">
           <CardMedia>
-            <Image src={imageUrl} alt={title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" />
+            <Image
+              src={imageUrl}
+              alt={title}
+              fill
+              priority={priority}
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover"
+            />
           </CardMedia>
           <CardBody>
             <CardTitle className="line-clamp-2">{title}</CardTitle>

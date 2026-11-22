@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
@@ -13,16 +13,15 @@ export type NavItem = { label: string; description?: string; href: string; icon?
 export type NavGroup = { label: string; href?: string; items?: NavItem[]; columns?: 1 | 2; active?: boolean }
 
 /**
- * The site header in both chaicode layouts. Sticky and transparent; the blur
- * arrives only once the page has scrolled (navigation/navbar/index.tsx).
+ * The site header. Sticky and transparent; the blur arrives only once the page
+ * has scrolled.
  *
- * - `layout="menu"` (chaicode.com): logo on the left; the theme switcher and
- *   a menu button holding every link on the right.
- * - `layout="inline"` (Chai Prep): logo plus dropdown groups on the left,
- *   `actions` (sign in, avatar) on the right. Better for a product with many
- *   sections. Below lg the groups fold into a panel under the menu button.
+ * - `layout="inline"` shows the section links on desktop and folds them into
+ *   a panel under the menu button below `lg`. This is the portfolio layout.
+ * - `layout="menu"` keeps every link behind the morphing button.
  *
- * Links are plain <a> elements; swap in your router's Link if you have one.
+ * In-page links get an active state from the section currently under the
+ * header. Links are plain <a> elements, so native smooth scrolling works.
  */
 export function Navbar({
   logo,
@@ -39,12 +38,15 @@ export function Navbar({
   links?: NavLink[]
   /** For the inline layout: a group with `items` opens a menu, one with only `href` is a link. */
   groups?: NavGroup[]
-  /** Right-hand side extras, such as a sign-in button. */
+  /** Right-hand side extras, such as a resume link. */
   actions?: React.ReactNode
   className?: string
 }) {
   const [scrolled, setScrolled] = React.useState(false)
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [activeId, setActiveId] = React.useState('')
+  const panelId = React.useId()
+  const still = useReducedMotion()
 
   React.useEffect(() => {
     const on = () => setScrolled(window.scrollY > 0)
@@ -52,6 +54,61 @@ export function Navbar({
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
   }, [])
+
+  const sectionIds = React.useMemo(
+    () =>
+      groups.flatMap((g) => {
+        if (!g.href?.includes('#')) return []
+        return [g.href.replace(/^\/?#/, '')]
+      }),
+    [groups],
+  )
+
+  React.useEffect(() => {
+    if (!sectionIds.length) return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const offset = 140
+      let current = ''
+      for (const id of sectionIds) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= offset) current = id
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
+        current = sectionIds[sectionIds.length - 1]
+      }
+      setActiveId(current)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [sectionIds])
+
+  React.useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+        document.getElementById('mobile-menu-toggle')?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
+
+  const isActive = (href?: string) => {
+    const id = href?.replace(/^\/?#/, '')
+    return Boolean(id && id === activeId)
+  }
 
   return (
     <header
@@ -69,9 +126,15 @@ export function Navbar({
             <div className="hidden items-center gap-0.5 lg:flex">
               {groups.map((g) =>
                 g.items?.length ? (
-                  <NavMenu key={g.label} group={g} />
+                  <NavMenu key={g.label} group={g} active={g.active || isActive(g.href)} />
                 ) : (
-                  <a key={g.label} href={g.href} className={navLink} data-active={g.active || undefined} aria-current={g.active ? 'page' : undefined}>
+                  <a
+                    key={g.label}
+                    href={g.href}
+                    className={navLink}
+                    data-active={g.active || isActive(g.href) || undefined}
+                    aria-current={g.active || isActive(g.href) ? 'location' : undefined}
+                  >
                     {g.label}
                   </a>
                 ),
@@ -81,11 +144,21 @@ export function Navbar({
         </div>
 
         <div className="flex items-center gap-2 lg:gap-4">
-          {actions}
+          {layout === 'inline' ? (
+            <div className="hidden items-center gap-2 lg:flex">{actions}</div>
+          ) : (
+            actions
+          )}
           {layout === 'menu' ? (
             <MenuDropdown links={links} />
           ) : (
-            <MenuToggle open={mobileOpen} onClick={() => setMobileOpen((v) => !v)} className="lg:hidden" />
+            <MenuToggle
+              id="mobile-menu-toggle"
+              open={mobileOpen}
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-controls={panelId}
+              className="lg:hidden"
+            />
           )}
         </div>
       </nav>
@@ -93,13 +166,14 @@ export function Navbar({
       <AnimatePresence>
         {layout === 'inline' && mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
+            id={panelId}
+            initial={still ? false : { opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
-            className="border-t border-border px-6 py-4 sm:px-12 lg:hidden"
+            exit={still ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: still ? 0 : 0.16 }}
+            className="border-t border-border bg-background/95 px-6 py-4 backdrop-blur-md sm:px-12 lg:hidden"
           >
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-1 sm:grid-cols-2 sm:gap-6">
               {groups.map((g) => (
                 <div key={g.label}>
                   {g.items?.length ? (
@@ -108,7 +182,12 @@ export function Navbar({
                       <ul>
                         {g.items.map((it) => (
                           <li key={it.href}>
-                            <a href={it.href} className={cn(menuItem, 'items-center')} onClick={() => setMobileOpen(false)} aria-current={it.active ? 'page' : undefined}>
+                            <a
+                              href={it.href}
+                              className={cn(menuItem, 'items-center')}
+                              onClick={() => setMobileOpen(false)}
+                              aria-current={it.active ? 'page' : undefined}
+                            >
                               {it.icon}
                               <span className="text-sm font-medium">{it.label}</span>
                             </a>
@@ -117,13 +196,25 @@ export function Navbar({
                       </ul>
                     </>
                   ) : (
-                    <a href={g.href} className={cn(menuItem, 'text-sm font-medium')} onClick={() => setMobileOpen(false)}>
+                    <a
+                      href={g.href}
+                      className={cn(
+                        menuItem,
+                        'text-sm font-medium',
+                        isActive(g.href) && 'bg-accent/60 text-foreground',
+                      )}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={isActive(g.href) ? 'location' : undefined}
+                    >
                       {g.label}
                     </a>
                   )}
                 </div>
               ))}
             </div>
+            {actions ? (
+              <div className="mt-4 border-t border-border pt-4">{actions}</div>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
@@ -132,10 +223,10 @@ export function Navbar({
 }
 
 const navLink =
-  'inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:bg-accent/60 aria-expanded:text-foreground data-[active]:text-foreground'
+  'inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-brand/60 aria-expanded:bg-accent/60 aria-expanded:text-foreground data-[active]:bg-accent/60 data-[active]:text-foreground xl:px-3 xl:text-sm'
 
 const menuItem =
-  'flex items-start gap-3 rounded-lg px-3 py-2 outline-none transition-colors duration-150 hover:bg-accent/60 hover:text-brand focus-visible:bg-accent/60 focus-visible:text-brand aria-[current=page]:bg-accent/60'
+  'flex items-start gap-3 rounded-lg px-3 py-2 outline-none transition-colors duration-150 hover:bg-accent/60 hover:text-brand focus-visible:bg-accent/60 focus-visible:text-brand aria-[current=page]:bg-accent/60 aria-[current=location]:bg-accent/60 aria-[current=location]:text-foreground'
 
 const panel = 'rounded-xl border border-gray-400/40 bg-background/95 p-2 shadow-sm backdrop-blur-lg dark:border-orange-50/10 dark:bg-background/80 dark:shadow-none'
 
@@ -172,7 +263,7 @@ function MenuDropdown({ links }: { links: NavLink[] }) {
  * outside closes it. A click on a menu that hover already opened keeps it
  * open, or every mouse user would shut it with the click they meant to open it.
  */
-function NavMenu({ group }: { group: NavGroup }) {
+function NavMenu({ group, active }: { group: NavGroup; active?: boolean }) {
   const [open, setOpenState] = React.useState(false)
   const ref = React.useRef<HTMLDivElement>(null)
   const openRef = React.useRef(false)
@@ -229,7 +320,7 @@ function NavMenu({ group }: { group: NavGroup }) {
       onPointerEnter={(e) => e.pointerType === 'mouse' && show()}
       onPointerLeave={(e) => e.pointerType === 'mouse' && hide()}
     >
-      <button type="button" onClick={toggle} aria-expanded={open} aria-controls={menuId} data-active={group.active || undefined} className={navLink}>
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls={menuId} data-active={active || undefined} aria-current={active ? 'location' : undefined} className={navLink}>
         {group.label}
         <ChevronDown className="size-3 opacity-70" aria-hidden="true" />
       </button>

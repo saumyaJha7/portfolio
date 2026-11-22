@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils'
  * hexagons, centred at the top, behind everything. Place it once, as the
  * first child of the page wrapper.
  *
+ * It is a CSS background rather than an <img> because it is purely
+ * decorative and should never be announced or rasterised.
+ *
  * - Light mode inverts it, and a half-turn of hue keeps the browns warm
  *   (a plain invert turns them blue).
  * - Its last row is a step lighter than the page, so the bottom is masked
@@ -14,15 +17,12 @@ import { cn } from '@/lib/utils'
  */
 export function Backdrop({ src = '/chaiui/background.svg', className }: { src?: string; className?: string }) {
   return (
-    <img
+    <div
       data-chai-backdrop=""
-      src={src}
-      alt=""
       aria-hidden="true"
-      fetchPriority="high"
-      decoding="async"
+      style={{ backgroundImage: `url(${src})` }}
       className={cn(
-        'pointer-events-none absolute top-0 left-1/2 -z-10 w-[2842px] max-w-none -translate-x-1/2 select-none',
+        'pointer-events-none absolute top-0 left-1/2 -z-10 h-[1132px] w-[2842px] max-w-none -translate-x-1/2 select-none bg-top bg-no-repeat [background-size:2842px_1132px]',
         '[mask-image:linear-gradient(to_bottom,#000_55%,transparent)]',
         'invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0',
         className,

@@ -1,23 +1,26 @@
 import { ArrowUpRight } from 'lucide-react'
+import Link from 'next/link'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 
 /**
- * The head of every chaicode.com landing section: a 30px medium heading and
- * a grey subtitle with one highlighted phrase. `action` adds the muted
- * "View all" button on the right (below the content on phones, so pass the
- * same action to a second link there if you need one).
+ * The head of every landing section: a small mono eyebrow, a 30px medium
+ * heading and a grey subtitle with one highlighted phrase. The optional
+ * action is a normal link on every screen size.
  */
 export function SectionHead({
   title,
+  eyebrow,
   children,
   action,
   id,
   className,
 }: {
   title: React.ReactNode
+  /** A short mono label above the heading. */
+  eyebrow?: string
   /** The subtitle. One <Highlight> in it. */
   children?: React.ReactNode
   action?: { label: string; href: string }
@@ -25,19 +28,38 @@ export function SectionHead({
   id?: string
   className?: string
 }) {
+  const actionClass = cn(
+    buttonVariants({ variant: 'muted', size: 'lg' }),
+    'w-fit shrink-0',
+  )
+
   return (
-    <div className={cn('mb-2 sm:mb-4', className)}>
-      <h2 id={id} className="text-2xl font-medium sm:text-[30px]">
-        {title}
-      </h2>
-      <div className="flex items-start justify-between gap-6">
-        {children && <p className="text-gray-600 sm:text-lg dark:text-gray-300">{children}</p>}
-        {action && (
-          <a href={action.href} className={cn(buttonVariants({ variant: 'muted', size: 'lg' }), 'hidden shrink-0 sm:-mt-5 sm:inline-flex')}>
-            {action.label}
-            <ArrowUpRight className="-ml-1" aria-hidden="true" />
-          </a>
-        )}
+    <div className={cn('mb-8', className)}>
+      {eyebrow ? <p className="eyebrow mb-3">{eyebrow}</p> : null}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+        <div className="max-w-3xl">
+          <h2 id={id} className="text-balance text-2xl font-medium tracking-tight sm:text-[30px]">
+            {title}
+          </h2>
+          {children ? (
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              {children}
+            </p>
+          ) : null}
+        </div>
+        {action ? (
+          action.href.startsWith('/') ? (
+            <Link href={action.href} className={actionClass}>
+              {action.label}
+              <ArrowUpRight className="-ml-1" aria-hidden="true" />
+            </Link>
+          ) : (
+            <a href={action.href} className={actionClass}>
+              {action.label}
+              <ArrowUpRight className="-ml-1" aria-hidden="true" />
+            </a>
+          )
+        ) : null}
       </div>
     </div>
   )

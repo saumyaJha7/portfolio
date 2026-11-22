@@ -3,7 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/montserrat";
-@import "@fontsource-variable/onest";
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:is(.dark *));
@@ -52,7 +51,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   --font-manrope: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
   --font-montserrat: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-  --font-onest: 'Onest Variable', 'Onest', ui-sans-serif, system-ui, sans-serif;
   --animate-chai-spin: chai-spin 4s linear infinite;
   --animate-chai-pop: chai-pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-chai-fade: chai-fade 0.15s ease;
@@ -222,7 +220,7 @@
   --highlight: oklch(0.954 0.038 75.164);
   --card-edge: rgb(255 247 237 / 0.15);
   --card-edge-hover: rgb(255 247 237 / 0.3);
-  --card-fill: rgb(0 0 0 / 0.1);
+  --card-fill: rgb(255 255 255 / 0.035);
 }
 
 @layer base {
@@ -239,6 +237,23 @@
     position: relative;
     isolation: isolate;
     overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -259,39 +274,12 @@
 
 /* Selection color */
 ::selection {
-  background: oklch(0.145 0 0);
-  color: oklch(1 0 0);
+  background: oklch(0.85 0.12 80);
+  color: oklch(0.145 0 0);
 }
 .dark ::selection {
-  background: oklch(0.95 0 0);
-  color: oklch(0.1 0 0);
-}
-
-/* Shimmer animation for Coming Soon */
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-.animate-shimmer {
-  background-size: 200% 100%;
-  animation: shimmer 3s ease-in-out infinite;
-}
-
-/* Pulse glow for Coming Soon border */
-@keyframes pulse-glow {
-  0%, 100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.animate-pulse-glow {
-  animation: pulse-glow 2.5s ease-in-out infinite;
+  background: oklch(0.75 0.183 55.934 / 0.35);
+  color: oklch(0.985 0 0);
 }
 
 @utility highlight {
@@ -307,9 +295,54 @@
     border: 1px solid var(--card-edge);
     background: var(--card-fill);
     backdrop-filter: blur(4px);
-    transition: border-color 300ms, opacity 300ms;
+    transition: border-color 300ms, opacity 300ms, background-color 300ms;
   &:hover {
     border-color: var(--card-edge-hover);
+  }
+}
+
+@utility eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+}
+
+@utility chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 0.375rem;
+    border: 1px solid var(--card-edge);
+    padding: 0.2rem 0.5rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--muted-foreground);
+}
+
+@utility skip-link {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  &:focus {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    width: auto;
+    height: auto;
+    padding: 0.75rem 1.25rem;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
   }
 }
 
