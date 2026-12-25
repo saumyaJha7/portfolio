@@ -76,6 +76,7 @@ export function clientStream(
   tokens: AsyncGenerator<string, void>,
   controller: AbortController,
   cleanup?: () => void,
+  reportFailure?: () => void,
 ) {
   let cancelled = false;
   const encoder = new TextEncoder();
@@ -94,6 +95,7 @@ export function clientStream(
       } catch {
         cleanup?.();
         if (!cancelled) {
+          reportFailure?.();
           output.enqueue(line({ error: true }));
           output.close();
         }

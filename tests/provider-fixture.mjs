@@ -9,6 +9,7 @@ globalThis.fetch = async (input, init) => {
   const review = messages[0].content.includes("TRUSTED RECORDS");
   if (
     model !== "fixture" ||
+    req.headers.get("authorization") !== "Bearer fixture" ||
     messages[0].role !== "system" ||
     (!review && !messages[0].content.includes("CURATED PROFESSIONAL FACTS"))
   )

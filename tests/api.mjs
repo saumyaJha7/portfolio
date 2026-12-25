@@ -53,11 +53,13 @@ async function server(key, check) {
       "3268",
     ],
     {
-      stdio: "inherit",
-      env: { ...process.env, GROQ_API_KEY: key, GROQ_MODEL: "fixture", NEXT_TELEMETRY_DISABLED: "1" },
+      stdio: ["ignore", "inherit", "pipe"],
+      env: { ...process.env, GROQ_API_KEY: key, GROQ_MODEL: ' "fixture" ', NEXT_TELEMETRY_DISABLED: "1" },
     },
   );
-  const exit = once(child, "exit");
+  let diagnostics = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk) => { diagnostics += chunk; });
+  const exit = once(child, "close");
   try {
     for (let n = 0; n < 120; n++) {
       if (child.exitCode !== null) throw Error("Server exited");
@@ -71,10 +73,19 @@ async function server(key, check) {
     child.kill();
     await exit;
   }
+  assert.doesNotMatch(diagnostics, /private information|Bearer fixture|unauthorized|prior answer|failed review/);
+  if (key) {
+    assert.match(diagnostics, /\[ask-me\] draft failed, upstream status 401/);
+    assert.match(diagnostics, /\[ask-me\] review failed, upstream status 429/);
+    assert.match(diagnostics, /\[ask-me\] draft timeout/);
+  } else {
+    assert.match(diagnostics, /\[ask-me\] configuration missing/);
+  }
+  console.log("OK redacted server diagnostics");
 }
 
 await server("", async () => request(payload("no credentials"), 503));
-await server("fixture", async () => {
+await server("  'fixture'  ", async () => {
   await request("{", 400);
   await request("a".repeat(24001), 413);
   await request(payload("x".repeat(601)), 400);

@@ -22,6 +22,10 @@ Use Node.js 22.14+ and npm. The tests use Node’s TypeScript stripping. Install
 
 Never prefix these with `NEXT_PUBLIC_`. The site and all suggested answers work without credentials. Restart the server after changing variables. Other models may have different reasoning controls.
 
+In Vercel, paste each **value only** without quotes, a variable name or a `Bearer` prefix. After a change, redeploy the project and test a typed question. Suggested questions bypass Groq.
+
+If custom questions fail, check Vercel runtime logs for `[ask-me]`. A missing setting returns 503. For upstream errors, check the stage (draft or review) and status. For 401 check the key, for 400 or 404 check the model ID and supported options, and for 429 check quota. The browser gets a generic error. Logs omit credentials, user messages and provider response bodies.
+
 ## Architecture
 
 Next.js 16.2.3 App Router, React 19, strict TypeScript, Tailwind CSS 4, CSS container queries, local Manrope and Geist Mono, Lucide and Vercel Analytics. The wallpaper, folders and dock artwork are original SVGs.
