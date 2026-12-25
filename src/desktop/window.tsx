@@ -1,6 +1,7 @@
 import {
   Component,
   useEffect,
+  useLayoutEffect,
   useRef,
   type CSSProperties,
   type Dispatch,
@@ -42,6 +43,18 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
   const app = apps[id];
   const panel = useRef<HTMLElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const exit = useRef<Animation | null>(null);
+
+  // Release the filled animation only after React hides or removes the panel.
+  // A minimized window reuses this same element when restored.
+  useLayoutEffect(() => {
+    return () => {
+      if (!exit.current) return;
+      exit.current.onfinish = null;
+      exit.current.cancel();
+      exit.current = null;
+    };
+  }, [minimized]);
 
   useEffect(() => {
     const el = panel.current;
@@ -92,6 +105,7 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
   }
 
   function finish(action: "minimize" | "close") {
+    if (exit.current) return;
     const done = () => {
       if (action === "close") close();
       else dispatch({ type: "minimize", id });
@@ -99,13 +113,15 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
     };
     const el = panel.current;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    const { opacity, transform } = getComputedStyle(el);
     const animation = el.animate(
       [
-        { opacity: 1, transform: "none" },
+        { opacity, transform },
         { opacity: 0, transform: action === "minimize" ? "translateY(80px) scale(.75)" : "scale(.96)" },
       ],
-      { duration: 130, easing: "ease-in" },
+      { duration: 130, easing: "ease-in", fill: "forwards" },
     );
+    exit.current = animation;
     animation.onfinish = done;
   }
 
