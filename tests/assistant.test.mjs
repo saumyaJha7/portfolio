@@ -104,8 +104,7 @@ test("configured model and authoritative prefix precede untrusted history", asyn
 test("fragmented UTF-8, reasoning exclusion and a verified finish", async () => {
   const response = new Response(
     clientStream(
-      source(event({ reasoning: "private" }) + event({ content: "résumé ✓" }) + stop),
-      100,
+      answerTokens(source(event({ reasoning: "private" }) + event({ content: "résumé ✓" }) + stop), 100),
       new AbortController(),
     ),
   );
@@ -136,7 +135,7 @@ test("a deadline during a stalled stream closes the response with a safe error",
   const controller = new AbortController();
   let cancelled = false;
   const stalled = new ReadableStream({ cancel() { cancelled = true; } });
-  const response = new Response(clientStream(stalled, 200, controller));
+  const response = new Response(clientStream(answerTokens(stalled, 200, controller.signal), controller));
   const result = response.text();
   controller.abort(new DOMException("Deadline", "TimeoutError"));
   assert.equal(await result, '{"error":true}\n');
@@ -145,7 +144,7 @@ test("a deadline during a stalled stream closes the response with a safe error",
 
 test("cancelling the client stream aborts upstream work", async () => {
   const controller = new AbortController();
-  const reader = clientStream(source(event({ content: "hi" }) + stop), 200, controller).getReader();
+  const reader = clientStream(answerTokens(source(event({ content: "hi" }) + stop), 200), controller).getReader();
   await reader.read();
   await reader.cancel();
   assert.ok(controller.signal.aborted);

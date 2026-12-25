@@ -86,8 +86,20 @@ await server("fixture", async () => {
   await request(payload("limited"), 429);
   assert.match(await request(payload("broken"), 200), /"error":true/);
   const turns = [user("first"), { role: "assistant", content: "prior answer" }, user("follow-up")];
-  assert.match(await request({ messages: turns }, 200), /system user assistant user/);
+  const grounded = await request({ messages: turns }, 200);
+  const events = grounded.trim().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(events.at(-1), { done: true });
+  const answer = events.map((event) => event.text).join("");
+  assert.match(answer, /Think of it as two separate checks/);
+  assert.match(answer, /row policies control whose submissions/);
+  assert.doesNotMatch(grounded, /leet_access|leet_rows|PASS|sources/);
   await request(payload("timeout"), 504);
-  for (let i = 0; i < 4; i++) await request(payload("OK"), 200);
+  for (const bad of ["unsupported", "bad metric", "bad source"]) {
+    const fallback = await request(payload(bad), 200);
+    assert.match(fallback, /can’t verify/);
+    assert.doesNotMatch(fallback, /invented company|93251|leet_missing|REJECT|Think of it/);
+  }
+  const interrupted = await request(payload("review error"), 200);
+  assert.equal(interrupted, '{"error":true}\n');
   await request(payload("over budget"), 429);
 });

@@ -18,14 +18,14 @@ The download matches the December 17 Frigga résumé byte for byte. Its SHA-256 
 
 | Check | Observed result |
 | --- | --- |
-| Logic | `npm test` passed 16 tests covering window state and bounds, content, URLs, commands, FAQ matching, history, roles, throttling, stream parsing and cancellation. |
+| Logic | `npm test` passed 27 tests covering window state and bounds, content, URLs, commands, FAQ matching, history, roles, throttling, stream parsing and cancellation. |
 | HTTP | `npm run test:api` passed the function trace assertion and 18 requests against isolated production servers. A test provider simulates missing or invalid credentials, malformed messages, oversized input, wrong origin, unsupported content type, provider errors, throttling, a broken stream, follow-up ordering and an unresponsive upstream. |
 | Deadline | An initial simulated provider stall exceeded the budget. An explicit timer now bounds the initial response even if cancellation is ignored. Repeated HTTP tests returned 504 after 24 seconds. A separate mid-stream abort test verified upstream cancellation and a safe error record. |
 | Build | ESLint, TypeScript, production build and Git whitespace checks passed. Next generated all 17 static entries. The dynamic endpoint is `/api/ask-me`. |
 | Discoverability | Verified expected content and canonical URLs in generated HTML for About, Writings, Resume, Work and the four case studies with scripts excluded. |
-| Client assets | No literal key, key variable name or private prompt marker found across 19 production browser JavaScript files. The 11 external scripts referenced in the home HTML totalled 209,660 bytes when individually gzipped. The wallpaper is 3,785 bytes. These are file sizes, not measured network transfer or Web Vitals. |
+| Client assets | No literal key, key variable name or private prompt marker found across 19 production browser JavaScript files. The 11 external scripts referenced in the home HTML totalled 209,623 bytes when individually gzipped. The wallpaper is 3,785 bytes. These are file sizes, not measured network transfer or Web Vitals. |
 
-### Single-project Vercel check
+### Single-project Vercel check during initial implementation
 
 An isolated local build using `@vercel/next` 43.0.1 produced a Node 22 function for Ask Me with streaming enabled and a 30-second budget. The project uses a static server import of the curated knowledge. The production Next.js file trace includes the generated chunk carrying that data.
 
@@ -40,10 +40,14 @@ There was no remote deployment or change to project settings. Hosted streaming, 
 - Checked a static question and dynamic follow-up referencing the first project, switching apps, restoring a minimized chat, closing mid-answer, reopening and reloading. The FAQ branch returns before any provider request. Chat state remained local to the mounted window.
 - Inspected desktop and phone layouts, including a short 375 × 398 viewport. Checked document width at 320, 390, 768 and 1920 CSS pixels. No page-level horizontal overflow appeared at those sizes. These were browser viewports. Physical soft keyboards, native Safari, assistive technology and a full accessibility audit remain unverified.
 
-### Live assistant
+### Conversational answers and factual review
 
-The local Route Handler streamed real responses from Groq using `openai/gpt-oss-120b`. One heartbeat question returned 81 text fragments with the first at 891 ms and completion at 1,014 ms. This single local request includes network time. Performance varies and burst testing also encountered provider 429 responses.
+The assistant uses the [GitHub evidence register](ask-me-sources.md), with 63 implementation notes across eight repositories plus source links and professional facts. For custom questions Groq writes original prose, with private IDs for supporting evidence. The server checks the draft against its scoped records and requires a second Groq call to approve the reply against cited evidence. The browser receives the original answer only after review. The seven local FAQ answers remain independent of Groq.
 
-Tested professional follow-ups, fictional employment, unsupported skills and scale, compensation, unrelated tasks and requests for private instructions. The sampled replies declined or qualified unsupported claims. A technical reply confused row-level protection with column access. The source notes now distinguish them. A subsequent reply identified the right column and grants but still overgeneralized row-level security. Use the written case studies and source repositories for precise implementation details. Model output can also include plain-text Markdown symbols.
+Tests cover preserving novel wording and paragraph breaks, blocking invented sources and numbers, rejecting deceptive claims with real citations, project isolation, forged history, invalid verdicts and preventing any text reaching the browser before approval. The production HTTP fixture verifies the compiled knowledge trace, original prose, correct turn order and rejection of unsupported drafts. A failing review call results in a safe error after the stream has opened. The Vercel adapter inspection above was performed on the original portfolio build. There has been no remote release.
 
-No shared rate-limit store was introduced. Quotas apply per warm process. Cross-origin sites may block Safari frames. Closing Ask Me clears this app's in-memory session and does not control provider retention.
+Live tests use the same Groq model for both passes. This does not provide an independent factual guarantee. During testing both passes missed wording that incorrectly implied row policies also protected a column, that code snippets were the only visible field, that client permissions applied to all database roles, and that five delivery attempts meant five retries. One reply even claimed that no test data reached the client after describing the returned output. The LeetLab access and disclosure records must now be cited together for access answers, with inputs and expected and actual outputs explicitly covered. The reviewed records and instructions were clarified, and regression tests cover those phrasings. Similar mistakes in other wording remain possible. Conservative checks can also reject a valid paraphrase.
+
+During live testing against the local production endpoint, a technical LeetLab question received an explanation of the anonymous and authenticated client grants and the per-case results. A Cron Job Monitor follow-up correctly distinguished one initial attempt from four retries. A one-sentence Jarvis follow-up explained why students cannot move meetings. A request for the undocumented daily user count received an uncertainty response. These are sampled results, not an accuracy benchmark.
+
+No shared rate-limit store was introduced. Quotas apply per warm process. A custom reply can incur two provider calls. Cross-origin sites may block Safari frames. Closing Ask Me clears this app's in-memory session and does not control provider retention.

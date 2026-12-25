@@ -1,6 +1,7 @@
 import { answerLimit, bodyLimit, readMessages } from "@/lib/chat";
-import { systemPrompt } from "@/server/knowledge";
-import { clientStream, completion } from "@/server/groq";
+import { selectKnowledge } from "@/server/knowledge";
+import { groundedAnswer } from "@/server/grounding";
+import { answerTokens, clientStream, completion } from "@/server/groq";
 import { createLimiter } from "@/server/limit";
 
 export const runtime = "nodejs";
@@ -52,8 +53,9 @@ export async function POST(request: Request) {
     else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });
   try {
+    const { prompt, catalog } = selectKnowledge(messages);
     const upstream = await Promise.race([
-      completion({ key, model, messages, prompt: systemPrompt, signal }),
+      completion({ key, model, messages, prompt, signal }),
       aborted,
     ]);
     if (!upstream.ok || !upstream.body) {
@@ -61,7 +63,27 @@ export async function POST(request: Request) {
       void upstream.body?.cancel().catch(() => {});
       return upstream.status === 429 ? fail(429, 60) : fail(502);
     }
-    return new Response(clientStream(upstream.body, answerLimit, controller, signal, cleanup), {
+    const draft = answerTokens(upstream.body, answerLimit * 2, signal);
+    const reply = groundedAnswer(draft, catalog, answerLimit, async (reviewPrompt, answer) => {
+      signal.throwIfAborted();
+      const check = await Promise.race([
+        completion({
+          key, model, signal,
+          review: true,
+          prompt: reviewPrompt,
+          messages: [{ role: "user", content: JSON.stringify({ draft: answer }) }],
+        }),
+        aborted,
+      ]);
+      if (!check.ok || !check.body) {
+        void check.body?.cancel().catch(() => {});
+        throw Error("Review unavailable");
+      }
+      let verdict = "";
+      for await (const token of answerTokens(check.body, 64, signal)) verdict += token;
+      return verdict;
+    });
+    return new Response(clientStream(reply, controller, cleanup), {
       headers: {
         ...noStore,
         "Content-Type": "application/x-ndjson; charset=utf-8",

@@ -4,9 +4,10 @@ type Options = {
   prompt: string;
   messages: { role: string; content: string }[];
   signal: AbortSignal;
+  review?: boolean;
 };
 
-export function completion({ model, key, prompt, messages, signal }: Options) {
+export function completion({ model, key, prompt, messages, signal, review = false }: Options) {
   return fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     signal,
@@ -19,8 +20,8 @@ export function completion({ model, key, prompt, messages, signal }: Options) {
       stream: true,
       reasoning_effort: "low",
       include_reasoning: false,
-      max_completion_tokens: 650,
-      temperature: 0.2,
+      max_completion_tokens: review ? 600 : 800,
+      temperature: review ? 0 : 0.25,
     }),
   });
 }
@@ -72,13 +73,10 @@ export async function* answerTokens(
 }
 
 export function clientStream(
-  body: ReadableStream<Uint8Array<ArrayBuffer>>,
-  limit: number,
+  tokens: AsyncGenerator<string, void>,
   controller: AbortController,
-  signal = controller.signal,
   cleanup?: () => void,
 ) {
-  const tokens = answerTokens(body, limit, signal);
   let cancelled = false;
   const encoder = new TextEncoder();
   const line = (data: object) => encoder.encode(JSON.stringify(data) + "\n");

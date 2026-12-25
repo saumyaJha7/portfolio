@@ -92,7 +92,7 @@ export const featuredProjects: Project[] = [
     features: [
       "Problem library with search, tag filters and explicit loading, error and empty states.",
       "Problem detail with statement, examples, hints, constraints and acceptance rate.",
-      "In-app editor with JavaScript, Python and Java starter templates.",
+      "In-app editor for JavaScript, Python and Java, with starter code where available.",
       "Judge result screen with passed count and expected-versus-actual output.",
       "Google Sign-In through Supabase, with protected tabs and a persisted session.",
       "Profile with an activity heatmap and sign-out.",
@@ -125,9 +125,9 @@ export const featuredProjects: Project[] = [
     ],
     challenges: [
       {
-        title: "Keeping hidden tests hidden",
+        title: "Test access and submission feedback",
         detail:
-          "The app can read public problem fields. Only the privileged submission route loads problems.test_cases for evaluation. It returns a verdict, pass count and per-case results, including expected and actual output.",
+          "The submission route reads problems.test_cases with privileged access. After judging, it returns a verdict, pass count and per-case input, expected output and actual output. The database restriction covers direct reads.",
       },
       {
         title: "Normalising judge output",
@@ -194,7 +194,6 @@ export const featuredProjects: Project[] = [
       "Calendar tool responses and spoken scheduling phrases saved as local tasks.",
       "Role-based UI: the HOD gets the assistant, students get the schedule portal.",
       "Local authentication and persistence with SQLite on native and localStorage on web.",
-      "Optional Express scraper with cheerio and a Playwright fallback for JavaScript-heavy pages.",
     ],
     engineering: [
       {
@@ -218,9 +217,9 @@ export const featuredProjects: Project[] = [
           "React Native Skia and Reanimated power the animated orb and the speaking or listening states.",
       },
       {
-        label: "Service",
+        label: "Scheduling",
         detail:
-          "A separate Express service exposes /health and /scrape, using axios and cheerio with a Playwright fallback.",
+          "The app combines calendar events with locally saved tasks and fills the gaps between 08:30 and 16:30 with free slots.",
       },
       {
         label: "Delivery",
@@ -252,7 +251,6 @@ export const featuredProjects: Project[] = [
       },
       { label: "Voice", items: ["ElevenLabs"] },
       { label: "Calendar and data", items: ["Google Calendar iCal", "expo-sqlite"] },
-      { label: "Service", items: ["Express", "axios", "cheerio", "Playwright"] },
     ],
     note: {
       label: "Scope note",
@@ -371,7 +369,7 @@ export const featuredProjects: Project[] = [
     title: "DebtGuardian",
     tagline: "A legal-tech platform for debt settlement and consultation.",
     description:
-      "A marketing site and authenticated client and admin app for debt consultation, settlement plans and Razorpay subscriptions.",
+      "A debt consultation demo with a public site, client and admin views, and a Razorpay checkout flow.",
     status: "Live",
     tags: ["Next.js", "React", "TypeScript", "Razorpay"],
     links: [
@@ -398,13 +396,13 @@ export const featuredProjects: Project[] = [
       users:
         "Clients looking for consultation and settlement help, and the firm's admins managing requests.",
       product:
-        "A conversion-focused landing page plus a client dashboard, an admin panel and subscription checkout.",
+          "A landing page, a client dashboard, an admin panel and a plan checkout demo.",
     },
     features: [
       "Landing page with services, process, pricing, testimonials and consultation calls to action.",
       "Login and signup with a client dashboard for requests, plan status and documents.",
       "Admin panel for leads, requests and users.",
-      "Razorpay subscription checkout through a server-side order endpoint.",
+      "Razorpay Checkout in the dashboard and a separate server-side order endpoint.",
       "WhatsApp and call actions for direct contact.",
     ],
     engineering: [
@@ -420,12 +418,12 @@ export const featuredProjects: Project[] = [
       {
         label: "Payments",
         detail:
-          "POST /api/razorpay/order creates the order on the server; the client completes checkout with Razorpay.",
+          "The dashboard opens Razorpay Checkout directly. A separate POST /api/razorpay/order endpoint converts rupees to paise and requests an order.",
       },
       {
         label: "Data",
         detail:
-          "The current demo uses an in-memory mock data layer. Replacing it with a database is the next production step.",
+          "The demo saves users, cases and the current session in browser localStorage. A shared database would be a production upgrade.",
       },
       { label: "Deployment", detail: "Vercel." },
     ],
@@ -433,7 +431,7 @@ export const featuredProjects: Project[] = [
       {
         title: "Payment boundaries",
         detail:
-          "Order creation stays on the server so keys are not exposed; the client only receives the checkout payload.",
+          "The checkout callback updates the local demo plan. Server-side payment verification and recurring billing remain unverified.",
       },
       {
         title: "Two audiences",
@@ -473,7 +471,7 @@ export const archiveProjects: ArchiveProject[] = [
   {
     title: "tweetTube",
     description:
-      "A YouTube and Twitter style backend with JWT access and refresh tokens, video uploads, playlists, comments, likes and a creator dashboard.",
+      "A video and social backend with JWT access and refresh tokens, video uploads, playlists, comments, likes and creator video listings.",
     tags: ["Node.js", "Express", "MongoDB", "Cloudinary"],
     href: "https://github.com/saumyaJha7/tweetTube",
   },
