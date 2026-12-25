@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { SiteShell } from "@/components/site-shell";
+import { site } from "@/lib/content";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -9,7 +9,7 @@ const description =
 export const metadata: Metadata = {
   metadataBase: new URL("https://saumyajha.xyz"),
   title: {
-    default: "Saumya Jha — Software Engineer",
+    default: "Saumya Jha — Software Engineer | SaumyaOS",
     template: "%s — Saumya Jha",
   },
   description,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    siteName: "Saumya Jha",
+    siteName: "SaumyaOS",
     title: "Saumya Jha — Software Engineer",
     description,
   },
@@ -53,8 +53,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
-  colorScheme: "dark",
+  themeColor: "#f63b58",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -63,9 +63,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark h-full">
-      <body className="min-h-full flex flex-col antialiased">
-        <SiteShell>{children}</SiteShell>
+    <html lang="en">
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Person",
+              name: site.name,
+              url: site.url,
+              jobTitle: site.role,
+              description,
+              email: site.email,
+              sameAs: [site.github, site.linkedin, site.x, site.leetcode],
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+        {children}
         {/* The insights script is only served on Vercel deployments. */}
         {process.env.VERCEL ? <Analytics /> : null}
       </body>

@@ -1,0 +1,154 @@
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 19px 18px;
+}
+.conversation {
+  width: min(100%, 720px);
+  margin: auto;
+}
+.transcript h2 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+}
+.transcript h2 svg {
+  color: #6db9ff;
+  fill: currentColor;
+}
+.questions {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.questions button {
+  text-align: left;
+  padding: 8px 13px;
+  background: #29292c;
+  border: 1px solid #ffffff1c;
+  font-size: 14px;
+  font-weight: 500;
+  color: #f3f3f6;
+  border-radius: 22px;
+  transition: background 0.15s;
+}
+.questions button:before {
+  content: "•";
+  color: #77bdff;
+  margin-right: 8px;
+}
+.questions button:hover {
+  background: #39393e;
+}
+.turn {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 13px 0;
+  line-height: 1.55;
+}
+.turn.user {
+  width: fit-content;
+  max-width: 89%;
+  margin-left: auto;
+  background: #0866d7;
+  border-radius: 19px 19px 5px 19px;
+  padding: 9px 15px;
+}
+.turn.assistant {
+  padding: 4px 3px;
+  color: #f0f0f3;
+}
+.turn.busy:after {
+  display: inline-block;
+  content: "";
+  height: 0.9em;
+  width: 6px;
+  background: #84caff;
+  animation: pulse 0.7s infinite alternate;
+  margin-left: 4px;
+}
+.chat-error {
+  color: #ffd9bc;
+  font-size: 14px;
+  margin: 15px 0;
+}
+.chat-error button {
+  display: block;
+  color: #a6ceff;
+  text-decoration: underline;
+  margin-top: 8px;
+}
+.composer {
+  border-top: 1px solid var(--line);
+  padding: 13px 15px;
+}
+.composer form {
+  border-radius: 28px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid #ffffff24;
+  background: #28282a;
+  padding: 5px 6px 5px 16px;
+  width: min(100%, 720px);
+  margin: auto;
+}
+.composer form:focus-within {
+  border-color: #559ef8;
+}
+.composer input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  outline: none;
+  box-shadow: none;
+}
+.composer button {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #087aff;
+  border-radius: 50%;
+  height: 36px;
+  width: 36px;
+}
+.composer button:disabled {
+  background: #88888880;
+}
+.composer p {
+  color: #bfbfc6;
+  font-size: 11.5px;
+  text-align: center;
+  margin-top: 7px;
+}
+@media (pointer: coarse) {
+  .questions button {
+    min-height: 44px;
+  }
+  .composer button {
+    width: 43px;
+    height: 43px;
+  }
+}
+@media (max-height: 500px) {
+  .composer {
+    padding: 6px 10px;
+  }
+  .composer p {
+    display: none;
+  }
+}

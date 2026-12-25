@@ -1,26 +1,13 @@
 import type { MetadataRoute } from "next";
-
-const base = "https://saumyajha.xyz";
+import { featuredProjects, site } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    {
-      url: base,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
-    {
-      url: `${base}/projects`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${base}/blog`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-  ];
+    "",
+    "/projects",
+    "/blog",
+    "/about",
+    "/resume",
+    ...featuredProjects.map((p) => "/projects/" + p.slug),
+  ].map((path) => ({ url: site.url + path, changeFrequency: "monthly", priority: path ? 0.8 : 1 }));
 }

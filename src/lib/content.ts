@@ -15,52 +15,10 @@ export const site = {
   linkedinHandle: "jhasaumya",
   x: "https://x.com/SaumyaJ92279765",
   xHandle: "SaumyaJ92279765",
-  /**
-   * No resume PDF exists in the repo yet. The CTA points at LinkedIn for now;
-   * replace this with "/resume.pdf" (or a hosted URL) when the file is ready.
-   */
-  resumeUrl: "https://www.linkedin.com/in/jhasaumya/",
+  leetcode: "https://leetcode.com/u/amateur07/",
+  resumeUrl: "/Saumya-Jha-Resume.pdf",
   availability: "Open to software engineering internships and full-time roles",
 };
-
-export const navLinks = [
-  { label: "Projects", href: "/#projects" },
-  { label: "Experience", href: "/#experiences" },
-  { label: "Skills", href: "/#skills" },
-  { label: "Writing", href: "/#blog" },
-  { label: "About", href: "/#about" },
-  { label: "Contact", href: "/#contact" },
-];
-
-export const footerSections = [
-  {
-    title: "Navigate",
-    links: [
-      { label: "Projects", href: "/#projects" },
-      { label: "Experience", href: "/#experiences" },
-      { label: "Skills", href: "/#skills" },
-      { label: "About", href: "/#about" },
-    ],
-  },
-  {
-    title: "More",
-    links: [
-      { label: "Writing", href: "/#blog" },
-      { label: "Contact", href: "/#contact" },
-      { label: "All projects", href: "/projects" },
-      { label: "Resume", href: site.resumeUrl, external: true },
-    ],
-  },
-  {
-    title: "Social",
-    links: [
-      { label: "GitHub", href: site.github, external: true },
-      { label: "LinkedIn", href: site.linkedin, external: true },
-      { label: "X", href: site.x, external: true },
-      { label: "Email", href: `mailto:${site.email}` },
-    ],
-  },
-];
 
 export type ProjectLink = {
   label: string;
@@ -127,8 +85,7 @@ export const featuredProjects: Project[] = [
     overview: {
       problem:
         "Practising data structures and algorithms usually means sitting at a desktop browser. LeetLab brings the browse, solve and submit loop to a phone.",
-      users:
-        "Students and engineers who want to practise in short sessions without opening a laptop.",
+      users: "Students and engineers who want to practise in short sessions without opening a laptop.",
       product:
         "An Expo app with a problem library, an in-app editor and a judge that returns Accepted, Wrong Answer or Error with per-case detail.",
     },
@@ -143,8 +100,7 @@ export const featuredProjects: Project[] = [
     engineering: [
       {
         label: "Client",
-        detail:
-          "Expo Router app with Zustand stores. Problem data is read from Supabase Postgres.",
+        detail: "Expo Router app with Zustand stores. Problem data is read from Supabase Postgres.",
       },
       {
         label: "Judge API",
@@ -154,7 +110,7 @@ export const featuredProjects: Project[] = [
       {
         label: "Data access",
         detail:
-          "Supabase row-level security protects user data, and column-level grants keep test_cases out of every client read.",
+          "Supabase row-level security protects user data. Column-level grants prevent direct client reads of the test_cases column on the problems table.",
       },
       {
         label: "Difficulty",
@@ -171,7 +127,7 @@ export const featuredProjects: Project[] = [
       {
         title: "Keeping hidden tests hidden",
         detail:
-          "The judge needs the test cases; the client must never see them. The submission route is the only reader and uses the service role, while the table is not readable from the app.",
+          "The app can read public problem fields. Only the privileged submission route loads problems.test_cases for evaluation. It returns a verdict, pass count and per-case results, including expected and actual output.",
       },
       {
         title: "Normalising judge output",
@@ -314,7 +270,7 @@ export const featuredProjects: Project[] = [
     links: [
       {
         label: "GitHub",
-        href: "https://github.com/saumyaJha7/AI__study_buddy",
+        href: "https://github.com/saumyaJha7/AI-study-buddy",
         kind: "code",
       },
     ],
@@ -365,7 +321,7 @@ export const featuredProjects: Project[] = [
       {
         label: "Retrieval",
         detail:
-          "Chat ranks keyword matches across source chunks, sends the top chunks with recent messages and stores source ids on the assistant response. There are no embeddings or vector search.",
+          "Chat ranks up to 128 candidate chunks by keyword, sends up to eight with recent messages and stores source IDs with the answer. It falls back to source order if there are no matches.",
       },
       {
         label: "Security",
@@ -374,8 +330,7 @@ export const featuredProjects: Project[] = [
       },
       {
         label: "Client",
-        detail:
-          "Expo Router with TanStack Query. The latest summary and decks are read per study set.",
+        detail: "Expo Router with TanStack Query. The latest summary and decks are read per study set.",
       },
     ],
     challenges: [
@@ -509,6 +464,13 @@ export type ArchiveProject = {
 
 export const archiveProjects: ArchiveProject[] = [
   {
+    title: "Cron Job Monitor",
+    description:
+      "Watches scheduled jobs for missing heartbeats, opens incidents and queues downtime and recovery emails.",
+    tags: ["Bun", "Express", "MongoDB", "Redis", "BullMQ", "AWS EC2"],
+    href: "https://github.com/saumyaJha7/Cron-Job-Monitor",
+  },
+  {
     title: "tweetTube",
     description:
       "A YouTube and Twitter style backend with JWT access and refresh tokens, video uploads, playlists, comments, likes and a creator dashboard.",
@@ -542,12 +504,12 @@ export type Experience = {
 
 export const experiences: Experience[] = [
   {
-    role: "Founding Engineer",
+    role: "Founding Engineer Intern",
     organization: "CampusCrafters",
-    period: "Mar 2026 – Sept 2026",
+    period: "Mar – Sep 2026",
     description:
-      "Leading technical development and architecture for a platform that supports campus growth.",
-    focus: ["Architecture", "Technical ownership"],
+      "Designed the database schema, built real-time chat with Socket.IO and reviewed and refactored application code. Redis caching cut page load time by 13%. Migrating from Supabase to AWS reduced infrastructure costs by 25%.",
+    focus: ["React", "Node.js", "Express", "PostgreSQL", "Redis", "AWS", "Socket.IO"],
     links: [
       { label: "Live site", href: "https://www.campuscrafters.com/" },
       {
@@ -560,12 +522,9 @@ export const experiences: Experience[] = [
     role: "Development Lead",
     organization: "AWS Student Builder Group",
     period: "Feb 2026 – Present",
-    description:
-      "Mentoring members and guiding cloud projects built with AWS services and best practices.",
+    description: "I lead a 10-member development team, mentor developers and guide AWS cloud projects.",
     focus: ["AWS", "Cloud", "Mentoring"],
-    links: [
-      { label: "LinkedIn", href: "https://www.linkedin.com/company/awsi2it/" },
-    ],
+    links: [{ label: "LinkedIn", href: "https://www.linkedin.com/company/awsi2it/" }],
   },
 ];
 
@@ -584,6 +543,10 @@ export const skillGroups: SkillGroup[] = [
     description: "APIs, auth boundaries, data ownership and background work.",
     items: [
       "Node.js",
+      "Bun",
+      "Socket.IO",
+      "Better Auth",
+      "BullMQ",
       "Express.js",
       "NestJS",
       "REST APIs",
@@ -594,7 +557,7 @@ export const skillGroups: SkillGroup[] = [
       "RBAC",
       "Zod",
     ],
-    evidence: "LeetLab judge API · AI Study Buddy ingestion · tweetTube auth",
+    evidence: "LeetLab judge API · AI Study Buddy ingestion · Cron Job Monitor · CampusCrafters",
   },
   {
     key: "frontend",
@@ -602,6 +565,8 @@ export const skillGroups: SkillGroup[] = [
     description: "Product surfaces that stay fast, readable and accessible.",
     items: [
       "React",
+      "Zustand",
+      "TanStack Query",
       "Next.js",
       "TypeScript",
       "Tailwind CSS",
@@ -632,6 +597,8 @@ export const skillGroups: SkillGroup[] = [
     description: "Relational modelling, document stores and file storage.",
     items: [
       "PostgreSQL",
+      "MySQL",
+      "Elasticsearch",
       "Supabase Postgres",
       "MongoDB",
       "Mongoose",
@@ -648,6 +615,8 @@ export const skillGroups: SkillGroup[] = [
     description: "Build, ship and keep production systems observable.",
     items: [
       "AWS",
+      "EC2",
+      "PM2",
       "Docker",
       "Linux",
       "Git",
@@ -660,7 +629,7 @@ export const skillGroups: SkillGroup[] = [
       "Playwright",
       "Vercel",
     ],
-    evidence: "AWS Student Builder Group · project delivery workflows",
+    evidence: "AWS Student Builder Group · Cron Job Monitor deployment · CampusCrafters",
   },
   {
     key: "ai",
@@ -668,6 +637,7 @@ export const skillGroups: SkillGroup[] = [
     description: "LLM features that are grounded, validated and useful.",
     items: [
       "LLMs",
+      "Groq",
       "Anthropic Claude",
       "Vercel AI SDK",
       "ElevenLabs",
@@ -691,15 +661,18 @@ export const engineeringConcepts: EngineeringConcept[] = [
   },
   {
     title: "Auth & authorization",
-    description: "JWT access and refresh tokens, OAuth sign-in, row-level security and role-scoped access.",
+    description:
+      "JWT access and refresh tokens, OAuth sign-in, row-level security and role-scoped access.",
   },
   {
     title: "Data modelling",
-    description: "Relational schemas with ownership enforced at the row level and derived fields where possible.",
+    description:
+      "Relational schemas with ownership enforced at the row level and derived fields where possible.",
   },
   {
     title: "Background processing",
-    description: "Claim-and-process pipelines with status transitions, retries and duplicate-work guards.",
+    description:
+      "Claim-and-process pipelines with status transitions, retries and duplicate-work guards.",
   },
   {
     title: "Testing & delivery",

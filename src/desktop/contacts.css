@@ -1,0 +1,92 @@
+.contact {
+  width: 100%;
+  max-width: 760px;
+  margin: auto;
+  padding: clamp(20px, 5cqw, 38px);
+}
+.contact h2 {
+  font-size: 27px;
+  letter-spacing: -0.035em;
+  font-weight: 680;
+  line-height: 1.2;
+}
+.contact p {
+  color: var(--muted);
+  margin: 10px 0;
+  font-size: 16px;
+  max-width: 52ch;
+}
+.email-row,
+.email,
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.email-row {
+  flex-wrap: wrap;
+  margin: 18px 0 24px;
+}
+.email {
+  color: var(--blue);
+  font-weight: 600;
+  font-size: clamp(14px, 3.1cqw, 19px);
+}
+.email svg,
+.copy svg {
+  width: 18px;
+}
+.copy {
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 8px;
+  background: #eff1f6;
+  padding: 6px 10px;
+}
+.copy:hover {
+  background: #e0e6ef;
+}
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.profiles a {
+  color: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: transform 0.15s;
+}
+.profiles a:hover {
+  transform: translateY(-2px);
+}
+.profiles svg {
+  width: 24px;
+  height: 24px;
+}
+.profiles span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.profiles span svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.8;
+}
+@container (max-width:555px) {
+  .profiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .email-row {
+    margin: 14px 0;
+  }
+  .copy {
+    min-height: 42px;
+  }
+}

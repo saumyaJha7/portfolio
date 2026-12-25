@@ -1,0 +1,87 @@
+.terminal {
+  background: #12141b;
+  color: #e9e9f2;
+  font: 14px/1.65 var(--mono);
+  padding: 20px;
+  min-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  cursor: text;
+  flex: 1;
+}
+.terminal p {
+  margin-bottom: 5px;
+  white-space: pre-line;
+}
+.terminal .response {
+  margin: 8px 0 16px;
+}
+.terminal b,
+.terminal a,
+.terminal button {
+  color: #84c9ff;
+  font-weight: 500;
+}
+.terminal a,
+.terminal button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.terminal strong,
+.terminal button:hover {
+  color: #94eab8;
+  font-weight: 600;
+}
+.terminal pre {
+  white-space: pre-wrap;
+  font: inherit;
+  color: #c7acf7;
+}
+.terminal .prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.terminal input {
+  flex: 1;
+  min-width: 20px;
+  caret-color: #8df1bb;
+  outline: none;
+  box-shadow: none;
+}
+.terminal .prompt:focus-within {
+  box-shadow: 0 1px #76efbd4d;
+}
+.terminal ul {
+  display: grid;
+  gap: 6px;
+}
+.terminal i {
+  color: #f8ba94;
+  font-style: normal;
+}
+.terminal dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 25px;
+}
+.terminal h3 {
+  margin: 12px 0 5px;
+  color: #edbe78;
+}
+@container (max-width:530px) {
+  .terminal {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .terminal input {
+    font-size: 16px;
+  }
+  .terminal .prompt {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .terminal input {
+    flex-basis: 100%;
+  }
+}
