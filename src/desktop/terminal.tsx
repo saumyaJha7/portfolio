@@ -180,7 +180,6 @@ export default function Terminal({ go, exit }: Props) {
     const { name } = parse(input);
     if (name === "exit") {
       exit();
-      document.getElementById("dock-terminal")?.focus();
       return;
     }
     if (name === "resume") go("resume");

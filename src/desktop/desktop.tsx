@@ -21,11 +21,11 @@ const Ask = dynamic(() => import("./ask"), { loading });
 const Spotlight = dynamic(() => import("./spotlight"), { loading });
 
 export default function Desktop({ initial }: { initial?: string }) {
-  const [frames, dispatch] = useReducer(windows, initial ? ([{ id: "finder" }] as Frame[]) : []);
+  const [frames, dispatch] = useReducer(windows, initial ? ([{ id: "finder", phase: "open" }] as Frame[]) : []);
   const [view, setView] = useState(initial ?? "work");
   const [search, setSearch] = useState(false);
   const workspace = useRef<HTMLDivElement>(null);
-  const active = frames.findLast((w) => !w.minimized)?.id;
+  const active = frames.findLast((w) => w.phase !== "minimized")?.id;
 
   const launch = useCallback((id: AppId, destination?: string) => {
     if (id === "finder" && destination) {
@@ -37,13 +37,13 @@ export default function Desktop({ initial }: { initial?: string }) {
     dispatch({ type: "open", id });
   }, []);
 
-  function close(id: AppId) {
-    dispatch({ type: "close", id });
-    if (id === "finder") {
+  const settled = useCallback((id: AppId, phase: Frame["phase"]) => {
+    dispatch({ type: "settled", id, phase });
+    if (id === "finder" && phase === "closing") {
       setView("work");
       if (location.pathname !== "/" || location.hash) history.pushState(null, "", "/");
     }
-  }
+  }, []);
 
   useEffect(() => {
     function syncRoute() {
@@ -64,13 +64,14 @@ export default function Desktop({ initial }: { initial?: string }) {
         setView(target);
         dispatch({ type: "open", id: "finder" });
       } else if (location.pathname === "/") {
-        setView("work");
+        // A minimized Finder has no visible exit and is removed immediately.
+        if (stage.querySelector('[data-app="finder"][hidden]')) setView("work");
         dispatch({ type: "close", id: "finder" });
       }
     }
+    const stage = workspace.current!;
     if (location.hash) syncRoute();
     const viewport = window.visualViewport;
-    const stage = workspace.current!;
     function resize() {
       const height = viewport?.height ?? innerHeight;
       stage.parentElement!.style.setProperty(
@@ -113,7 +114,7 @@ export default function Desktop({ initial }: { initial?: string }) {
       case "safari":
         return <Safari />;
       case "terminal":
-        return <Terminal go={(v) => launch("finder", v)} exit={() => close(id)} />;
+        return <Terminal go={(v) => launch("finder", v)} exit={() => dispatch({ type: "close", id })} />;
       case "ask":
         return <Ask />;
     }
@@ -153,7 +154,7 @@ export default function Desktop({ initial }: { initial?: string }) {
               layer={index}
               dispatch={dispatch}
               active={id === active}
-              close={() => close(id)}
+              settled={settled}
             >
               {content(id)}
             </WindowFrame>

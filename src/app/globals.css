@@ -162,6 +162,7 @@ svg {
   filter: drop-shadow(0 2px 2px #30133347);
 }
 .folders a span {
+  transition: background-color 120ms;
   padding: 2px 6px;
   border-radius: 5px;
   font-size: clamp(13px, 1.05vw, 17px);
@@ -194,6 +195,13 @@ svg {
   transform: translateX(-50%);
   padding: 9px 10px 11px;
   gap: calc(var(--icon) * 0.17);
+  user-select: none;
+}
+.dock::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(0px - var(--spread, 0px));
+  z-index: -1;
   border-radius: calc(var(--icon) * 0.41);
   background: linear-gradient(110deg, #ffffff52, #fff3);
   border: 1px solid #ffffff4d;
@@ -201,7 +209,6 @@ svg {
     0 12px 28px #40043230,
     inset 0 1px 1px #ffffff33;
   backdrop-filter: blur(30px) saturate(145%);
-  user-select: none;
 }
 .dock button {
   position: relative;
@@ -211,7 +218,7 @@ svg {
   display: flex;
   filter: drop-shadow(0 2px 2px #330a292e);
   transform-origin: bottom;
-  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+  cursor: pointer;
 }
 .dock-icon > svg {
   width: var(--icon);
@@ -259,6 +266,10 @@ svg {
 .dock button[aria-pressed="true"]:after {
   background: white;
 }
+.dock button[data-minimized="true"]:after {
+  background: transparent;
+  border: 1px solid #29142dbd;
+}
 .tip {
   position: absolute;
   bottom: 148%;
@@ -274,22 +285,9 @@ svg {
   font-weight: 550;
   border-radius: 7px;
   white-space: nowrap;
-  transition: 0.16s;
+  transition: opacity 120ms ease-out, transform 150ms ease-out;
 }
 @media (hover: hover) {
-  .dock button:hover .dock-icon {
-    transform: translateY(-5px) scale(1.23);
-  }
-  .dock button:has(+ button:hover) .dock-icon,
-  .dock button:hover + button .dock-icon {
-    transform: translateY(-2px) scale(1.06);
-  }
-  .dock button:first-child:hover .dock-icon {
-    transform: translate(-4px, -5px) scale(1.25);
-  }
-  .dock button:last-child:hover .dock-icon {
-    transform: translate(4px, -5px) scale(1.12);
-  }
   .dock button:hover .tip {
     opacity: 1;
     transform: translate(-50%, 0);
@@ -299,8 +297,8 @@ svg {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.dock button:active .dock-icon {
-  transform: scale(0.94);
+.dock button:active .dock-icon > * {
+  filter: brightness(.85);
 }
 @media (max-height: 660px) and (min-width: 701px) {
   .folders {

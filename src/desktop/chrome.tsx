@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { Layers, Search, Wifi, WifiOff } from "lucide-react";
 import { appIds, apps, pages, type AppId, type Frame } from "./registry";
 import { AppIcon } from "./art";
+import { useDock } from "./use-dock";
 import { site } from "@/lib/content";
 
 function Status() {
@@ -86,25 +87,30 @@ export function Menu({ launch, search }: { launch: Launch; search: () => void })
 }
 
 export function Dock({ launch, frames, active }: { launch: Launch; frames: Frame[]; active?: AppId }) {
+  const dock = useDock(frames);
   return (
-    <nav className="dock" aria-label="Applications">
+    <nav ref={dock} className="dock" aria-label="Applications">
       {appIds.map((id) => {
         const frame = frames.find((w) => w.id === id);
         const title = apps[id].title;
+        const minimized = frame?.phase === "minimized";
         return (
           <button
             key={id}
             id={"dock-" + id}
             onClick={() => launch(id)}
             aria-label={title}
+            aria-describedby={frame ? "state-" + id : undefined}
             aria-pressed={id === active}
             data-open={!!frame}
+            data-minimized={minimized}
           >
             <span className="dock-icon">
               <AppIcon id={id} />
             </span>
+            {frame && <span hidden id={"state-" + id}>{minimized ? "Minimized" : "Running"}</span>}
             <span className="tip" aria-hidden>
-              {frame?.minimized ? "Restore " : ""}
+              {minimized ? "Restore " : ""}
               {title}
             </span>
           </button>

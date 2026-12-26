@@ -1,7 +1,6 @@
 import {
   Component,
   useEffect,
-  useLayoutEffect,
   useRef,
   type CSSProperties,
   type Dispatch,
@@ -9,7 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import { Maximize2, Minimize2, Minus, X } from "lucide-react";
-import { apps, fit, type Frame, type Rect, type windows } from "./registry";
+import { apps, fit, type AppId, type Frame, type Phase, type Rect, type windows } from "./registry";
+import { smallScreen } from "./motion";
+import { useWindowMotion } from "./use-window-motion";
 
 class AppBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -32,36 +33,27 @@ type Props = {
   active: boolean;
   layer: number;
   dispatch: Dispatch<Parameters<typeof windows>[1]>;
-  close: () => void;
+  settled: (id: AppId, phase: Phase) => void;
   children: ReactNode;
 };
 
 type Gesture = { start: Rect; x: number; y: number; resize: boolean; pointer: number };
 
-export function WindowFrame({ frame, active, layer, dispatch, close, children }: Props) {
-  const { id, maximized, minimized, rect } = frame;
+export function WindowFrame({ frame, active, layer, dispatch, settled, children }: Props) {
+  const { id, maximized, phase, rect } = frame;
+  const leaving = phase === "minimizing" || phase === "closing" || phase === "minimized";
+  const inert = leaving || phase === "restoring";
   const app = apps[id];
   const panel = useRef<HTMLElement>(null);
   const gesture = useRef<Gesture | null>(null);
-  const exit = useRef<Animation | null>(null);
-
-  // Release the filled animation only after React hides or removes the panel.
-  // A minimized window reuses this same element when restored.
-  useLayoutEffect(() => {
-    return () => {
-      if (!exit.current) return;
-      exit.current.onfinish = null;
-      exit.current.cancel();
-      exit.current = null;
-    };
-  }, [minimized]);
+  const measure = useWindowMotion(panel, frame, layer, settled);
 
   useEffect(() => {
     const el = panel.current;
-    if (!active || !el || el.contains(document.activeElement)) return;
+    if (!active || inert || !el || el.contains(document.activeElement) || document.querySelector("dialog[open]")) return;
     const target = matchMedia("(pointer:fine)").matches && el.querySelector<HTMLElement>("[data-focus]");
     (target || el).focus({ preventScroll: true });
-  }, [active]);
+  }, [active, inert]);
 
   function start(e: PointerEvent<HTMLElement>, resize: boolean) {
     const el = panel.current;
@@ -71,7 +63,8 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
       !e.isPrimary ||
       maximized ||
       (e.target as Element).closest("button,a,input,textarea,select") ||
-      matchMedia("(max-width: 700px), (max-height: 500px)").matches
+      inert ||
+      matchMedia(smallScreen).matches
     )
       return;
     e.preventDefault();
@@ -88,7 +81,7 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
   function move(e: PointerEvent<HTMLElement>) {
     const g = gesture.current;
     const parent = panel.current?.offsetParent;
-    if (!g || g.pointer !== e.pointerId || !parent) return;
+    if (!g || g.pointer !== e.pointerId || !parent || inert || maximized) return;
     const dx = e.clientX - g.x,
       dy = e.clientY - g.y;
     const r = g.start;
@@ -104,30 +97,13 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
     dispatch({ type: "move", id, rect: fit(next, w, h) });
   }
 
-  function finish(action: "minimize" | "close") {
-    if (exit.current) return;
-    const done = () => {
-      if (action === "close") close();
-      else dispatch({ type: "minimize", id });
-      document.getElementById("dock-" + id)?.focus({ preventScroll: true });
-    };
-    const el = panel.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-    const { opacity, transform } = getComputedStyle(el);
-    const animation = el.animate(
-      [
-        { opacity, transform },
-        { opacity: 0, transform: action === "minimize" ? "translateY(80px) scale(.75)" : "scale(.96)" },
-      ],
-      { duration: 130, easing: "ease-in", fill: "forwards" },
-    );
-    exit.current = animation;
-    animation.onfinish = done;
-  }
-
-  const toggle = () => dispatch({ type: "maximize", id });
+  const toggle = () => {
+    if (matchMedia(smallScreen).matches) return;
+    measure();
+    dispatch({ type: "maximize", id });
+  };
   const focus = () => {
-    if (!active) dispatch({ type: "open", id });
+    if (!active && !inert) dispatch({ type: "open", id });
   };
   const expand = (maximized ? "Restore " : "Maximize ") + app.title;
   const style = {
@@ -146,7 +122,9 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
       data-app={id}
       data-active={active}
       data-max={!!maximized}
-      hidden={minimized}
+      hidden={phase === "minimized"}
+      inert={inert}
+      data-phase={phase}
       className="window"
       style={style}
       onPointerDownCapture={focus}
@@ -164,10 +142,10 @@ export function WindowFrame({ frame, active, layer, dispatch, close, children }:
         }}
       >
         <div className="lights">
-          <button className="red" title={"Close " + app.title} onClick={() => finish("close")}>
+          <button className="red" title={"Close " + app.title} onClick={() => dispatch({ type: "close", id })}>
             <X />
           </button>
-          <button className="yellow" title={"Minimize " + app.title} onClick={() => finish("minimize")}>
+          <button className="yellow" title={"Minimize " + app.title} onClick={() => dispatch({ type: "minimize", id })}>
             <Minus />
           </button>
           <button className="green" title={expand} onClick={toggle}>

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { windows, fit, finderPath, appIds } from "../src/desktop/registry.ts";
+import { funnel } from "../src/desktop/motion.ts";
 import { resolveAddress, externalOnly } from "../src/lib/address.ts";
 import { parse, completions, commands } from "../src/lib/commands.ts";
 import { featuredProjects, site } from "../src/lib/content.ts";
@@ -19,15 +20,59 @@ test("one instance per app, focus order and restoration", () => {
   dispatch("move", "finder", rect);
   dispatch("maximize", "finder");
   dispatch("minimize", "finder");
-  assert.equal(frames.at(-1).minimized, true);
+  assert.equal(frames.at(-1).phase, "minimizing");
+  frames = windows(frames, { type: "settled", id: "finder", phase: "minimizing" });
+  assert.equal(frames.at(-1).phase, "minimized");
   dispatch("open", "finder");
+  assert.equal(frames.at(-1).phase, "restoring");
   assert.equal(frames.at(-1).maximized, true);
   dispatch("maximize", "finder");
   assert.deepEqual(frames.at(-1).rect, rect);
   dispatch("close", "finder");
+  assert.equal(frames.length, 5);
+  frames = windows(frames, { type: "settled", id: "finder", phase: "closing" });
   assert.equal(frames.length, 4);
   dispatch("open", "finder");
   assert.equal(frames.at(-1).rect, undefined);
+});
+
+test("interrupting an exit invalidates its completion without duplicating frames", () => {
+  for (const id of appIds) {
+    let frames = windows([], { type: "open", id });
+    for (const type of ["minimize", "close"]) {
+      frames = windows(frames, { type, id });
+      const stale = frames[0].phase;
+      frames = windows(frames, { type: "open", id });
+      const reopened = frames;
+      frames = windows(frames, { type: "settled", id, phase: stale });
+      assert.equal(frames, reopened);
+      assert.equal(frames[0].phase, type === "close" ? "opening" : "restoring");
+      assert.equal(windows(frames, { type: "open", id }), frames);
+    }
+  }
+});
+
+test("Genie bends the foot first and meets the icon from either side", () => {
+  for (const x of [-240, 150, 1000]) {
+    const at = p => funnel(p, 600, 400, x, 530, 38);
+    const start = at(0);
+    assert.equal(Math.abs(start.row(1).left), 0);
+    assert.equal(start.row(1).width, 600);
+    assert.equal(start.top, 0);
+    assert.equal(start.bottom, 400);
+    const bend = at(.4);
+    assert.ok(bend.row(0).width > 540);
+    assert.ok(bend.row(1).width < 190);
+    assert.ok(bend.row(.5).width < (bend.row(0).width + bend.row(1).width) / 2);
+    for (let n = 0; n < 100; n++) {
+      const shape = at(n / 100);
+      assert.ok(shape.top < shape.bottom && shape.bottom <= 530);
+      assert.ok(shape.row(.5).width <= shape.row(0).width);
+    }
+    const end = at(1);
+    assert.equal(end.top, 530);
+    assert.equal(end.row(0).left + end.row(0).width / 2, x);
+  }
 });
 
 test("constrain both axes after drag or viewport change", () => {

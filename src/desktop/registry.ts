@@ -20,15 +20,17 @@ export function finderPath(view: string) {
 }
 
 export type Rect = { x: number; y: number; width: number; height: number };
+export type Phase = "opening" | "open" | "minimizing" | "minimized" | "restoring" | "maximizing" | "closing";
 export type Frame = {
   id: AppId;
   rect?: Rect;
-  minimized?: boolean;
+  phase: Phase;
   maximized?: boolean;
 };
 
 type Action =
   | { type: "open" | "minimize" | "maximize" | "close"; id: AppId }
+  | { type: "settled"; id: AppId; phase: Phase }
   | { type: "move"; id: AppId; rect: Rect }
   | { type: "fit"; width: number; height: number };
 
@@ -50,15 +52,29 @@ export function windows(state: Frame[], action: Action): Frame[] {
   }
   const { id } = action;
   const current = state.find((w) => w.id === id);
-  if (action.type === "close") return state.filter((w) => w.id !== id);
   if (action.type === "open") {
-    if (current && current === state.at(-1) && !current.minimized) return state;
-    return [...state.filter((w) => w.id !== id), { ...current, id, minimized: false }];
+    const phase = !current || current.phase === "closing" ? "opening"
+      : current.phase === "minimized" || current.phase === "minimizing" ? "restoring"
+      : current.phase;
+    if (current && current === state.at(-1) && current.phase === phase) return state;
+    return [...state.filter((w) => w.id !== id), { ...current, id, phase }];
   }
-  return state.map((w) => {
-    if (w.id !== id) return w;
-    if (action.type === "move") return { ...w, rect: action.rect };
-    if (action.type === "maximize") return { ...w, maximized: !w.maximized };
-    return { ...w, minimized: true };
-  });
+  if (!current) return state;
+  const update = (patch: Partial<Frame>) =>
+    state.map((w) => w === current ? { ...current, ...patch } : w);
+  switch (action.type) {
+    case "settled":
+      if (action.phase !== current.phase || current.phase === "minimized" || current.phase === "open") return state;
+      if (current.phase === "closing") return state.filter((w) => w !== current);
+      return update({ phase: current.phase === "minimizing" ? "minimized" : "open" });
+    case "close":
+      if (current.phase === "minimized") return state.filter((w) => w !== current);
+      return update({ phase: "closing" });
+    case "minimize":
+      return update({ phase: "minimizing" });
+    case "maximize":
+      return update({ phase: "maximizing", maximized: !current.maximized });
+    case "move":
+      return update({ rect: action.rect, phase: "open" });
+  }
 }
