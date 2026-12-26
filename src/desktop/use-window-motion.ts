@@ -91,7 +91,9 @@ export function useWindowMotion(
           running.current = tween([from ? current : small, live], motion.open);
           break;
         case "closing":
-          running.current = tween([current, small], motion.close, motion.easeIn);
+          running.current = tween([current, {
+            transform: "translate(3%,3%) scale(.94)", opacity: 0,
+          }], motion.close, motion.closeEase);
           break;
         case "maximizing":
           running.current = tween([current, live], motion.maximize);

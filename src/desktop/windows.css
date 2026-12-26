@@ -22,10 +22,9 @@
   background: #fff;
   outline: none;
   box-shadow:
-    0 10px 34px #21052335,
+    0 6px 14px #21052332,
     0 0 0 1px #23031e29;
   transform-origin: top left;
-  transition: box-shadow 160ms ease;
 }
 .window[inert] {
   pointer-events: none;
@@ -36,14 +35,18 @@
 }
 .window[data-active="true"] {
   box-shadow:
-    0 24px 66px #29052752,
-    0 4px 16px #24081c24,
+    0 10px 22px #29052745,
     0 0 0 1px #15051633;
 }
 .window[data-max="true"] {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.window[data-phase="closing"],
+.window[data-phase="closing"] *,
+.window[data-phase="closing"] *::before {
+  transition: none;
 }
 .titlebar {
   display: flex;

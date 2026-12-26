@@ -1,4 +1,4 @@
-import { funnel, motion, type Transition } from "./motion";
+import { funnel, motion, strips, type Transition } from "./motion";
 
 // Serialize a single detached copy. The SVG is decoded as an image, never
 // attached as a second UI. Use the page's media matches, not the SVG viewport.
@@ -120,7 +120,7 @@ export function fly(
   const { image, paint } = capture;
   let frame = 0;
   let progress = restore ? 1 : 0;
-  let previous = performance.now();
+  let previous = 0;
   let finish = done;
   let alternative: Transition | undefined;
   if (restore) panel.style.visibility = "hidden";
@@ -139,14 +139,12 @@ export function fly(
     const top = Math.round(shape.top * scale);
     const rows = Math.round(shape.bottom * scale) - top;
     ctx!.clearRect(0, 0, canvas.width, canvas.height);
-    canvas.style.opacity = String(shape.opacity);
-    // Sample by destination scanline, so adjacent strips meet on physical
-    // pixel boundaries even when the vertical compression becomes extreme.
-    for (let i = 0; i < rows; i++) {
-      const { left: edge, width: span } = shape.row((i + 0.5) / rows);
-      ctx!.drawImage(source, 0, i * source.height / rows, source.width, source.height / rows,
-        (edge - left) * scale, top + i, span * scale, 1);
-    }
+    if (shape.opacity < 1 || canvas.style.opacity)
+      canvas.style.opacity = shape.opacity === 1 ? "" : String(shape.opacity);
+    strips(shape, rows, scale, (i, count, edge, span) => {
+      ctx!.drawImage(source, 0, i * source.height / rows, source.width, count * source.height / rows,
+        (edge - left) * scale, top + i, span * scale, count);
+    });
   }
 
   function tick(now: number) {
@@ -197,11 +195,14 @@ export function fly(
     if (disposed) return;
     clearTimeout(watchdog);
     paint(texture);
-    draw();
-    panel.after(canvas);
-    if (settle.length) settle[1].currentTime = settle[0].currentTime;
-    panel.style.visibility = "hidden";
-    frame = requestAnimationFrame(tick);
+    // Start the clock after rasterization so a slow decode cannot skip the pinch.
+    previous = performance.now();
+    frame = requestAnimationFrame(now => {
+      panel.after(canvas);
+      if (settle.length) settle[1].currentTime = settle[0].currentTime;
+      panel.style.visibility = "hidden";
+      tick(now);
+    });
   }).catch(useFallback);
   return transition;
 }

@@ -4,7 +4,9 @@ import type { Frame } from "./registry";
 
 export function useDock(frames: Frame[]) {
   const dock = useRef<HTMLElement>(null);
-  const frozen = frames.some(w => w.phase === "minimizing" || w.phase === "restoring");
+  const frozen = frames.some(w =>
+    w.phase === "minimizing" || w.phase === "restoring" || w.phase === "closing"
+  );
   const spring = useRef<{ freeze: (locked: boolean) => void } | null>(null);
 
   useLayoutEffect(() => {
@@ -14,7 +16,7 @@ export function useDock(frames: Frame[]) {
     const items = Array.from(bar.querySelectorAll<HTMLElement>(".dock-icon"), icon => ({
       icon, button: icon.parentElement!, width: 0, center: 0, amount: 0, speed: 0, target: 0,
     }));
-    let frame = 0, last = 0, radius = 0;
+    let frame = 0, last = 0, radius = 0, barWidth = 1;
     let locked = false;
     let pointer: number | null = null;
 
@@ -34,7 +36,7 @@ export function useDock(frames: Frame[]) {
         extra += item.width * item.amount;
       }
       // Spread neighbours around the original center, leaving the nav layout fixed.
-      bar.style.setProperty("--spread", `${extra / 2}px`);
+      bar.style.setProperty("--spread", String(1 + extra / barWidth));
       let offset = -extra / 2;
       for (const { button, width, icon, amount } of items) {
         const growth = width * amount;
@@ -57,7 +59,8 @@ export function useDock(frames: Frame[]) {
       }
     }
     function measure() {
-      const left = bar.getBoundingClientRect().left;
+      const { left, width } = bar.getBoundingClientRect();
+      barWidth = Math.max(1, width);
       radius = Math.max(1, items[0].icon.offsetHeight * motion.radius);
       for (const item of items) {
         item.width = Math.max(1, item.button.offsetWidth);
@@ -81,7 +84,15 @@ export function useDock(frames: Frame[]) {
       pointer = null;
       aim();
     }
-    spring.current = { freeze(value) { locked = value; if (!locked) aim(); } };
+    spring.current = {
+      freeze(value) {
+        locked = value;
+        if (locked) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        } else aim();
+      },
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     window.addEventListener("resize", measure);

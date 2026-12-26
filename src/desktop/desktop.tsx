@@ -7,6 +7,7 @@ import { Dock, Menu, navigate } from "./chrome";
 import { Folder } from "./art";
 import { appIds, finderPath, pages, windows, type AppId, type Frame } from "./registry";
 import { WindowFrame } from "./window";
+import { Wallpaper } from "./wallpaper";
 import Finder from "./finder";
 
 const loading = () => (
@@ -122,6 +123,7 @@ export default function Desktop({ initial }: { initial?: string }) {
 
   return (
     <main className="desktop" data-busy={!!active}>
+      <Wallpaper />
       <Menu launch={launch} search={() => setSearch(true)} />
       <div className="home">
         <div className="welcome">

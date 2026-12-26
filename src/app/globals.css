@@ -46,6 +46,19 @@ svg {
   isolation: isolate;
   background: #e81e52 url(/pacific.svg) center/100% 100% no-repeat;
 }
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wallpaper:not([data-ready]) {
+  display: none;
+}
+.desktop:has(> .wallpaper[data-ready]) {
+  background-image: none;
+}
 .menu,
 .status,
 .menu > a,
@@ -63,7 +76,6 @@ svg {
   padding: 0 clamp(10px, 1.1vw, 25px);
   color: #100e18;
   background: #ffffff80;
-  backdrop-filter: blur(26px) saturate(145%);
   font-size: clamp(14px, 1.09vw, 18px);
   font-weight: 500;
 }
@@ -116,7 +128,7 @@ svg {
   pointer-events: none;
   font-family: "Manrope Variable", sans-serif;
   font-size: min(10.3vw, 20vh);
-  text-shadow: 0 2px 14px #71104330;
+  text-shadow: 0 1px 4px #71104330;
 }
 .welcome h1 {
   font-weight: 500;
@@ -159,7 +171,6 @@ svg {
 .work-grid img {
   width: clamp(60px, min(5.5vw, 9.4vh), 96px);
   height: auto;
-  filter: drop-shadow(0 2px 2px #30133347);
 }
 .folders a span {
   transition: background-color 120ms;
@@ -200,7 +211,8 @@ svg {
 .dock::before {
   content: "";
   position: absolute;
-  inset: 0 calc(0px - var(--spread, 0px));
+  inset: 0;
+  transform: scaleX(var(--spread, 1));
   z-index: -1;
   border-radius: calc(var(--icon) * 0.41);
   background: linear-gradient(110deg, #ffffff52, #fff3);
@@ -208,7 +220,6 @@ svg {
   box-shadow:
     0 12px 28px #40043230,
     inset 0 1px 1px #ffffff33;
-  backdrop-filter: blur(30px) saturate(145%);
 }
 .dock button {
   position: relative;
@@ -216,7 +227,6 @@ svg {
 }
 .dock-icon {
   display: flex;
-  filter: drop-shadow(0 2px 2px #330a292e);
   transform-origin: bottom;
   cursor: pointer;
 }

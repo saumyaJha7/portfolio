@@ -18,7 +18,7 @@ export const motion = {
   damping: 33,
   reduced: "(prefers-reduced-motion: reduce)",
   easeOut: "cubic-bezier(.18,.78,.2,1)",
-  easeIn: "cubic-bezier(.4,0,.85,.55)",
+  closeEase: "cubic-bezier(.25,.1,.4,1)",
 };
 
 export const smallScreen = "(max-width: 700px), (max-height: 500px)";
@@ -42,4 +42,27 @@ export function funnel(progress: number, width: number, height: number, x: numbe
     return { left: (x - neck / 2) * pull, width: span };
   }
   return { top, bottom, row, opacity: 1 - smooth((progress - 0.88) / 0.12) };
+}
+
+// Both edges move monotonically along the funnel. Combine consecutive rows
+// only while both edges stay within one physical pixel of the first row.
+export function strips(
+  shape: ReturnType<typeof funnel>, rows: number, scale: number,
+  paint: (start: number, count: number, left: number, width: number) => void,
+) {
+  if (rows <= 0) return;
+  let start = 0;
+  let first = shape.row(.5 / rows);
+  let last = first;
+  for (let i = 1; i < rows; i++) {
+    const next = shape.row((i + .5) / rows);
+    const dx = next.left - first.left;
+    if (Math.max(Math.abs(dx), Math.abs(dx + next.width - first.width)) * scale >= 1) {
+      paint(start, i - start, (first.left + last.left) / 2, (first.width + last.width) / 2);
+      start = i;
+      first = next;
+    }
+    last = next;
+  }
+  paint(start, rows - start, (first.left + last.left) / 2, (first.width + last.width) / 2);
 }

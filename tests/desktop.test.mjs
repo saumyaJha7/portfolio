@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { windows, fit, finderPath, appIds } from "../src/desktop/registry.ts";
-import { funnel } from "../src/desktop/motion.ts";
+import { funnel, strips } from "../src/desktop/motion.ts";
 import { resolveAddress, externalOnly } from "../src/lib/address.ts";
 import { parse, completions, commands } from "../src/lib/commands.ts";
 import { featuredProjects, site } from "../src/lib/content.ts";
@@ -72,6 +72,31 @@ test("Genie bends the foot first and meets the icon from either side", () => {
     const end = at(1);
     assert.equal(end.top, 530);
     assert.equal(end.row(0).left + end.row(0).width / 2, x);
+  }
+});
+
+test("Genie batches flat rows without gaps or half-pixel edge jumps", () => {
+  for (const x of [-80, 400, 1020]) {
+    for (const scale of [0.75, 1, 1.5]) {
+      for (const progress of [0, .08, .3, .55, .8, .99, 1]) {
+        const shape = funnel(progress, 800, 440, x, 530, 40);
+        const rows = Math.round(shape.bottom * scale) - Math.round(shape.top * scale);
+        let painted = 0, calls = 0;
+        strips(shape, rows, scale, (start, count, left, width) => {
+          assert.equal(start, painted);
+          assert.ok(count > 0);
+          for (let i = start; i < start + count; i++) {
+            const expected = shape.row((i + .5) / rows);
+            assert.ok(Math.abs(left - expected.left) * scale <= .5);
+            assert.ok(Math.abs(left + width - expected.left - expected.width) * scale <= .5);
+          }
+          painted += count;
+          calls++;
+        });
+        assert.equal(painted, rows);
+        if (!progress) assert.equal(calls, 1);
+      }
+    }
   }
 });
 
