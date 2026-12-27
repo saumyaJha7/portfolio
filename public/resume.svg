@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 70">
+  <defs>
+    <linearGradient id="paper" x2=".15" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e6edf6"/>
+    </linearGradient>
+    <linearGradient id="fold" x2=".6" y2="1">
+      <stop stop-color="#a1b2c9"/>
+      <stop offset="1" stop-color="#f8fbff"/>
+    </linearGradient>
+    <linearGradient id="badge" x2="0" y2="1">
+      <stop stop-color="#ff6559"/>
+      <stop offset="1" stop-color="#da202c"/>
+    </linearGradient>
+  </defs>
+  <path fill="#52152a" opacity=".22" d="M15 7q0-4 4-4h31l15 15v48q0 4-4 4H19q-4 0-4-4Z"/>
+  <path fill="url(#paper)" stroke="#b9c4d7" stroke-width=".7" d="M15 5q0-4 4-4h31l15 15v48q0 4-4 4H19q-4 0-4-4Z"/>
+  <path fill="#a9b8cb" opacity=".4" d="M49 2v12q0 5 5 5h11v-3Z"/>
+  <path fill="url(#fold)" d="M50 1v11q0 4 4 4h11Z"/>
+  <circle fill="#3a89df" cx="29" cy="14" r="4.5"/>
+  <path fill="#3a89df" d="M21 26a8 6 0 0 1 16 0Z"/>
+  <path stroke="#536c8c" stroke-width="3" stroke-linecap="round" d="M41 24h16"/>
+  <path stroke="#9caec3" stroke-width="2.6" stroke-linecap="round" d="M22 33h36m-36 6h31m-31 6h36m-8 6h8m-8 6h5"/>
+  <rect x="10" y="48" width="36" height="16" rx="3" fill="url(#badge)"/>
+  <path fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" d="M17 61v-9h3a2.5 2.5 0 0 1 0 5h-3m9-5h2a4 4 0 0 1 0 8h-2Zm10 9v-9h5m-5 4h4"/>
+</svg>

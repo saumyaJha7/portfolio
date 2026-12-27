@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { featuredProjects } from "@/lib/content";
 import { Dock, Menu, navigate } from "./chrome";
@@ -131,7 +132,11 @@ export default function Desktop({ initial }: { initial?: string }) {
           <h1>Portfolio</h1>
           <span>Explore it like a Mac.</span>
         </div>
-        <nav aria-label="Featured projects" className="folders">
+        <nav aria-label="Desktop shortcuts" className="folders">
+          <a href={pages.resume} onClick={(e) => navigate(e, () => launch("finder", "resume"))}>
+            <Image src="/resume.svg" alt="" width={80} height={70} draggable={false} unoptimized />
+            <span>Resume.pdf</span>
+          </a>
           {featuredProjects.map((p) => (
             <a
               key={p.slug}
