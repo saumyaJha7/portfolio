@@ -173,11 +173,9 @@ export default function Ask() {
             </button>
           )}
         </form>
-        <p>
-          {input.length > questionLimit - 100
-            ? input.length + " / " + questionLimit + " characters"
-            : "Closing clears this chat."}
-        </p>
+        {input.length > questionLimit - 100 && (
+          <p>{input.length + " / " + questionLimit + " characters"}</p>
+        )}
       </div>
     </div>
   );
