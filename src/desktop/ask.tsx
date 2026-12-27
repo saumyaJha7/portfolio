@@ -176,7 +176,7 @@ export default function Ask() {
         <p>
           {input.length > questionLimit - 100
             ? input.length + " / " + questionLimit + " characters"
-            : "Custom questions use Gemini or Groq. Closing clears this chat."}
+            : "Closing clears this chat."}
         </p>
       </div>
     </div>
