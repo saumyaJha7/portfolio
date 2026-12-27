@@ -142,11 +142,42 @@ svg {
   font-size: 0.22em;
   letter-spacing: -0.035em;
 }
-.welcome span {
-  display: block;
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(6px, 1vw, 14px);
+  /* Keep the original subtitle's footprint so the buttons don't shift the heading. */
+  contain: inline-size;
+  height: 1lh;
   font-size: clamp(14px, 0.119em, 23px);
-  font-weight: 530;
-  letter-spacing: -0.015em;
+}
+.hero-actions button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  height: clamp(24px, 5.5vh, 2.6em);
+  padding-inline: clamp(8px, 1vw, 16px);
+  border: 1px solid #ffffff80;
+  border-radius: 8px;
+  background: #ffffff24;
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 600;
+  transition: background-color 120ms;
+}
+.hero-actions button:hover {
+  background: #ffffff45;
+}
+@media (max-width: 360px), (max-height: 500px) and (max-width: 900px) {
+  .hero-actions svg {
+    display: none;
+  }
+}
+@media (max-height: 380px) {
+  .hero-actions {
+    align-items: flex-end;
+  }
 }
 .folders {
   position: absolute;
@@ -404,7 +435,7 @@ svg {
     font-size: 10vh;
   }
   .welcome p,
-  .welcome span {
+  .hero-actions {
     font-size: 13px;
   }
   .folders {
@@ -442,7 +473,7 @@ svg {
     font-size: min(10vw, 16vh);
   }
   .welcome p,
-  .welcome span {
+  .hero-actions {
     font-size: 13px;
   }
 }

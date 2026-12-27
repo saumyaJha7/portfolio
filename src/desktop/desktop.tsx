@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, Terminal as TerminalIcon, UserRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -130,7 +131,17 @@ export default function Desktop({ initial }: { initial?: string }) {
         <div className="welcome">
           <p>Hey, I’m Saumya! Welcome to my</p>
           <h1>Portfolio</h1>
-          <span>Explore it like a Mac.</span>
+          <div className="hero-actions">
+            <button type="button" onClick={() => launch("finder", "about")}>
+              <UserRound aria-hidden size="1em" /> About Me
+            </button>
+            <button type="button" onClick={() => launch("terminal")}>
+              <TerminalIcon aria-hidden size="1em" /> Terminal
+            </button>
+            <button type="button" onClick={() => launch("ask")}>
+              <Sparkles aria-hidden size="1em" /> Ask Me AI
+            </button>
+          </div>
         </div>
         <nav aria-label="Desktop shortcuts" className="folders">
           <a href={pages.resume} onClick={(e) => navigate(e, () => launch("finder", "resume"))}>
