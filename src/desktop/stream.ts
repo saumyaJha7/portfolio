@@ -14,9 +14,9 @@ export async function streamAnswer(
     signal,
   });
   if (response.status === 429)
-    throw new ServiceError("Too many questions. Please wait a minute or try a suggestion.");
+    throw new ServiceError("Please wait a moment before sending again, or choose a suggestion.");
   if (!response.ok || !response.body)
-    throw new ServiceError("Live answers are unavailable right now. Suggested questions still work.");
+    throw new ServiceError("Live answers are temporarily unavailable. Try again in a moment, choose a suggestion or open Contacts.");
 
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "",

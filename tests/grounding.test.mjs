@@ -43,13 +43,7 @@ const original = "LeetLab controls which columns you can read.\n\nIt uses a sepa
 const draft = (answer = original, sources = ["leet_rows"]) =>
   JSON.stringify({ sources, answer });
 async function reply(raw, review = async () => "PASS", topic = "LeetLab") {
-  async function* split() {
-    yield raw.slice(0, 12);
-    yield raw.slice(12);
-  }
-  let answer = "";
-  for await (const text of groundedAnswer(split(), ask(topic).catalog, 3200, review)) answer += text;
-  return answer;
+  return groundedAnswer(raw, ask(topic).catalog, 3200, review);
 }
 
 test("an approved, freshly composed answer preserves wording and paragraph breaks", async () => {
@@ -71,7 +65,7 @@ test("malformed citations, unauthorized facts, invented figures and destinations
     "leet_access", "plain prose", "{}", draft(""), draft("unsupported", []),
     draft("x", ["constructor"]), draft("x", ["study_access"]), draft("x", ["fake"]),
     draft("Launched in 2020"), draft("Email him at fake@example.com"),
-    draft("Visit https://example.org"), draft("See leet_access"), draft("x".repeat(3201)),
+    draft("GEMINI_API_KEY"), draft("Visit https://example.org"), draft("See leet_access"), draft("x".repeat(3201)),
   ]) {
     assert.match(await reply(raw, async () => assert.fail("unexpected review")), /can’t verify/);
   }
@@ -111,17 +105,16 @@ test("LeetLab privacy needs evidence of both direct grants and returned input", 
 test("no visitor text is emitted while factual review is outstanding", async () => {
   const gate = Promise.withResolvers();
   const started = Promise.withResolvers();
-  async function* stream() { yield draft(); }
-  const answer = groundedAnswer(stream(), ask("LeetLab").catalog, 3200, async () => {
+  const answer = groundedAnswer(draft(), ask("LeetLab").catalog, 3200, async () => {
     started.resolve();
     return gate.promise;
   });
   let emitted = false;
-  const first = answer.next().then((part) => { emitted = true; return part; });
+  const first = answer.then((part) => { emitted = true; return part; });
   await started.promise;
   assert.equal(emitted, false);
   gate.resolve("REJECT");
-  assert.match((await first).value, /can’t verify/);
+  assert.match(await first, /can’t verify/);
 });
 
 test("implementation limits stay attached to potentially misleading claims", () => {
@@ -132,4 +125,23 @@ test("implementation limits stay attached to potentially misleading claims", () 
   assert.match(projects.jarvis.facts.writes, /does not establish/);
   assert.match(projects.jarvis.facts.writes, /students a read-only schedule/);
   assert.match(projects.leet.facts.access, /independently of row-level security/);
+});
+
+test("short follow-ups stay scoped and broad prompts fit the total budget", () => {
+  const conversation = [
+    { role: "user", content: "How does LeetLab work?" },
+    { role: "assistant", content: "It runs code." },
+    { role: "user", content: "Does it expose any test data?" },
+  ];
+  const { catalog } = select(conversation);
+  assert.ok(catalog.has("leet_access") && catalog.has("leet_disclosure"));
+  assert.ok(!catalog.has("study_access"));
+  assert.ok(ask("Which projects use BullMQ?").catalog.has("cron_queue"));
+  const { prompt, context } = select([...conversation.slice(0, 2), ...conversation.slice(0, 2),
+    { role: "user", content: "x".repeat(1500) }, { role: "assistant", content: "y".repeat(2200) },
+    { role: "user", content: "Compare all projects " + Object.values(projects).map(p => p.name).join() },
+  ]);
+  assert.equal(context.length % 2, 1);
+  const chars = context.reduce((sum, turn) => sum + turn.content.length, 0);
+  assert.ok(chars <= 4000 && prompt.length + chars <= 14000);
 });

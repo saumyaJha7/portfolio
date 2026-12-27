@@ -70,7 +70,7 @@ function parseDraft(raw: string, catalog: Catalog, limit: number) {
       .map((s) => s.replace(/[.,!?]+$/, ""));
   const allowed = new Set(contacts(evidence));
   if (contacts(answer).some((s) => !allowed.has(s))) return null;
-  if (/CURATED PROFESSIONAL FACTS|TRUSTED RECORDS|GROQ_API_KEY|gsk_[\w-]+|```/i.test(answer)) return null;
+  if (/CURATED PROFESSIONAL FACTS|TRUSTED RECORDS|(?:GROQ|GEMINI)_(?:API_KEY|MODEL)|AIza[\w-]{20,}|gsk_[\w-]+|```/i.test(answer)) return null;
   if (answer.split(/[^a-z0-9_]+/i).some((s: string) => s.includes("_") && catalog.has(s))) return null;
   return { answer: answer.trim(), evidence };
 }
@@ -79,24 +79,29 @@ type Review = (prompt: string, draft: string) => Promise<string>;
 
 // Buffer the draft until both checks pass. No unverified token or private
 // evidence is sent to the browser, even if a late part of the stream fails.
-export async function* groundedAnswer(
-  tokens: AsyncIterable<string>,
+export async function groundedAnswer(
+  raw: string,
   catalog: Catalog,
   limit: number,
   review: Review,
 ) {
-  let raw = "";
-  for await (const token of tokens) raw += token;
   const draft = parseDraft(raw, catalog, limit);
-  if (!draft) {
-    yield fallback;
-    return;
-  }
+  if (!draft) return fallback;
   const verdict = await review(reviewRules + "\n" + draft.evidence, draft.answer);
-  if (verdict.trim() !== "PASS") {
-    yield fallback;
-    return;
-  }
-  // Keep the existing NDJSON contract and the model's original spacing.
-  for (const part of draft.answer.match(/\S+\s*/g) ?? []) yield part;
+  return verdict.trim() === "PASS" ? draft.answer : fallback;
+}
+
+// Emit only the reviewed wording. No provider can be called once this starts.
+export function clientStream(answer: string) {
+  const words = answer.match(/\S+\s*/g) ?? [];
+  const encoder = new TextEncoder();
+  let index = 0;
+  return new ReadableStream({
+    pull(output) {
+      const done = index === words.length;
+      const record = done ? { done } : { text: words[index++] };
+      output.enqueue(encoder.encode(JSON.stringify(record) + "\n"));
+      if (done) output.close();
+    },
+  });
 }

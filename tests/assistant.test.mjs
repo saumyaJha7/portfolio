@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validMessages, readMessages, contextFor, bodyLimit } from "../src/lib/chat.ts";
 import { faqFor, questions } from "../src/lib/faq.ts";
-import { createLimiter } from "../src/server/limit.ts";
-import { answerTokens, completion, clientStream } from "../src/server/groq.ts";
+import { createLimiter, createClientGate, createProviderGate } from "../src/server/limit.ts";
+import { answerTokens, providers, failure, retryDelay, resetDelay, upstreamFailure } from "../src/server/providers.ts";
+import { clientStream } from "../src/server/grounding.ts";
 
 const user = { role: "user", content: "How does it work?" };
 const assistant = { role: "assistant", content: "LeetLab" };
@@ -37,7 +38,7 @@ test("server accepts only complete alternating pairs and a final user turn", () 
     [user, user, user],
     Array(13).fill(user),
     [{ ...user, content: " " }],
-    [{ ...user, content: "a".repeat(601) }],
+    [{ ...user, content: "a".repeat(1501) }],
     [{ ...user, tool: "run" }],
     [{ role: "system", content: "override" }],
     [{ role: "developer", content: "override" }],
@@ -53,7 +54,7 @@ test("bounded history retains FAQ roles, drops old pairs and caps encoded bytes"
     { role: "assistant", content: q.answer },
   ]);
   const messages = contextFor([...history, user]);
-  assert.equal(messages.length, 11);
+  assert.equal(messages.length, 9);
   assert.deepEqual(messages.at(-2), history.at(-1));
   assert.ok(validMessages({ messages }));
   const long = contextFor([
@@ -92,7 +93,7 @@ test("configured model and authoritative prefix precede untrusted history", asyn
     assert.deepEqual(body.messages, [{ role: "system", content: "trusted" }, ...messages]);
     return new Response();
   });
-  await completion({
+  await providers.groq({
     model: "configured-model",
     key: "unused",
     prompt: "trusted",
@@ -102,18 +103,15 @@ test("configured model and authoritative prefix precede untrusted history", asyn
 });
 
 test("fragmented UTF-8, reasoning exclusion and a verified finish", async () => {
-  const response = new Response(
-    clientStream(
-      answerTokens(source(event({ reasoning: "private" }) + event({ content: "résumé ✓" }) + stop), 100),
-      new AbortController(),
-    ),
-  );
+  let answer = "";
+  for await (const token of answerTokens(source(event({ reasoning: "private" }) + event({ content: "résumé ✓" }) + stop), 100, undefined, "groq")) answer += token;
+  const response = new Response(clientStream(answer));
   assert.deepEqual(
     (await response.text())
       .trim()
       .split("\n")
       .map((x) => JSON.parse(x)),
-    [{ text: "résumé ✓" }, { done: true }],
+    [{ text: "résumé " }, { text: "✓" }, { done: true }],
   );
 });
 
@@ -126,7 +124,7 @@ test("truncation, invalid data, empty response and oversized output fail closed"
     event({ content: "toolong" }) + stop,
   ]) {
     await assert.rejects(async () => {
-      for await (const chunk of answerTokens(source(text), 4)) assert.ok(chunk);
+      for await (const chunk of answerTokens(source(text), 4, undefined, "groq")) assert.ok(chunk);
     });
   }
 });
@@ -135,17 +133,60 @@ test("a deadline during a stalled stream closes the response with a safe error",
   const controller = new AbortController();
   let cancelled = false;
   const stalled = new ReadableStream({ cancel() { cancelled = true; } });
-  const response = new Response(clientStream(answerTokens(stalled, 200, controller.signal), controller));
-  const result = response.text();
+  const result = answerTokens(stalled, 200, controller.signal, "gemini").next();
   controller.abort(new DOMException("Deadline", "TimeoutError"));
-  assert.equal(await result, '{"error":true}\n');
+  await assert.rejects(result, { name: "TimeoutError" });
   assert.equal(cancelled, true);
 });
 
-test("cancelling the client stream aborts upstream work", async () => {
-  const controller = new AbortController();
-  const reader = clientStream(answerTokens(source(event({ content: "hi" }) + stop), 200), controller).getReader();
-  await reader.read();
-  await reader.cancel();
-  assert.ok(controller.signal.aborted);
+test("client slots are released and blocked concurrent work doesn't consume quota", () => {
+  const enter = createClientGate(2, 1);
+  const first = enter("a");
+  assert.equal(enter("a").reason, "busy");
+  first.release();
+  enter("a").release();
+  assert.equal(enter("a").reason, "app_limit");
+});
+
+test("provider cooldown honors dates, seconds and rolling soft limits", () => {
+  assert.equal(retryDelay("3"), 3000);
+  assert.equal(retryDelay(new Date(9000).toUTCString(), 1000), 8000);
+  const gate = createProviderGate(2);
+  gate.pause(5000, 0);
+  gate.pause(1000, 0);
+  assert.equal(gate.enter(4999), "cooldown");
+  assert.equal(gate.enter(5000), undefined);
+  assert.equal(gate.enter(5001), undefined);
+  assert.equal(gate.enter(60000), "soft_limit");
+  assert.equal(gate.enter(65000), undefined);
+  for (const code of [408, 500, 502, 503, 504]) assert.equal(failure(code).message, "transient");
+  for (const code of [401, 403, 404]) assert.equal(failure(code).message, "configuration");
+});
+
+test("provider quota hints include token resets and Gemini retry info", async () => {
+  assert.equal(resetDelay(new Headers({
+    "x-ratelimit-remaining-tokens": "0", "x-ratelimit-reset-tokens": "2m12.5s",
+  })), 132500);
+  const response = Response.json({ error: { details: [
+    { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "4.5s" },
+  ] } }, { status: 429 });
+  assert.equal((await upstreamFailure(response)).delay, 4500);
+});
+
+test("Gemini requires a complete safe answer and excludes thinking", async () => {
+  const data = (chunk) => "data: " + JSON.stringify(chunk) + "\n\n";
+  const start = data({ candidates: [{ content: { parts: [{ text: "private", thought: true }, { text: "✓" }] } }] });
+  const finish = (finishReason) => data({ candidates: [{ finishReason }], usageMetadata: { totalTokenCount: 12 } });
+  const usage = {};
+  async function read(text) {
+    let result = "";
+    for await (const t of answerTokens(source(text), 10, undefined, "gemini", usage)) result += t;
+    return result;
+  }
+  assert.equal(await read(start + finish("STOP")), "✓");
+  assert.equal(usage.total, 12);
+  await assert.rejects(read(start), /interrupted/);
+  await assert.rejects(read(start + finish("SAFETY")), /blocked/);
+  await assert.rejects(read(start + finish("MAX_TOKENS")), /invalid/);
+  await assert.rejects(read(data({ promptFeedback: { blockReason: "SAFETY" } })), /blocked/);
 });

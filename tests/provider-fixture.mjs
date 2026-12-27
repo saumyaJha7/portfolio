@@ -1,48 +1,70 @@
-// Load only via the test command. No external requests are made by this provider stub.
+// Only loaded by tests/api.mjs. Never contact a real provider.
+import { setTimeout as delay } from "node:timers/promises";
+
 const original = globalThis.fetch;
+const data = (chunk) => "data: " + JSON.stringify(chunk) + "\n\n";
+const bad = () => new Response("private information", { status: 400 });
 globalThis.fetch = async (input, init) => {
   const url = typeof input === "string" ? input : input.url;
-  if (!url?.startsWith("https://api.groq.com/")) return original(input, init);
+  if (!url?.startsWith("https://")) return original(input, init);
+  const gemini = url.startsWith("https://generativelanguage.googleapis.com/");
   const req = new Request(input, init);
-  const { model, messages } = await req.json();
-  const latest = messages.at(-1).content;
-  const review = messages[0].content.includes("TRUSTED RECORDS");
-  if (
-    model !== "fixture" ||
-    req.headers.get("authorization") !== "Bearer fixture" ||
-    messages[0].role !== "system" ||
-    (!review && !messages[0].content.includes("CURATED PROFESSIONAL FACTS"))
-  )
-    return new Response(null, { status: 400 });
+  const body = await req.json();
+  const prompt = gemini ? body.systemInstruction.parts[0].text : body.messages[0].content;
+  const messages = gemini ? body.contents : body.messages.slice(1);
+  const latest = gemini ? messages.at(-1).parts[0].text : messages.at(-1).content;
+  const review = prompt.includes("TRUSTED RECORDS");
+  console.info("[mock]", gemini ? "gemini" : "groq", review ? "review" : "draft");
+  if (gemini) {
+    if (url !== "https://generativelanguage.googleapis.com/v1beta/models/fixture:streamGenerateContent?alt=sse" ||
+      req.headers.get("x-goog-api-key") !== "fixture-primary" || body.generationConfig.temperature !== undefined ||
+      body.generationConfig.maxOutputTokens !== (review ? 128 : 512)) return bad();
+  } else if (url !== "https://api.groq.com/openai/v1/chat/completions" ||
+    req.headers.get("authorization") !== "Bearer fixture-secondary" || body.model !== "fixture" ||
+    body.messages[0].role !== "system" || !body.stream) return bad();
+  if (!review && !prompt.includes("CURATED PROFESSIONAL FACTS")) return bad();
   if (latest === "unauthorized") return new Response("private information", { status: 401 });
-  if (latest === "limited") return new Response(null, { status: 429 });
-  if (latest === "offline") throw Error("unavailable");
-  // Even a provider that completely ignores the signal must be bounded.
-  if (latest === "timeout") return new Promise(() => {});
-  if (latest === "broken") return new Response("data: unexpected\n\n");
-  if (latest === "follow-up" && messages.map((m) => m.role).join(" ") !== "system user assistant user")
-    return new Response(null, { status: 400 });
+  if (latest === "bad input") return bad();
+  if (latest === "both down" || (gemini && latest === "outage"))
+    return new Response(null, { status: 503 });
+  if (latest === "both slow" || (gemini && latest === "timeout")) return new Promise(() => {});
+  if (latest === "hold") await delay(600);
+  if (gemini) {
+    if (latest === "limited") return new Response(null, { status: 429, headers: { "retry-after": "1" } });
+    if (latest === "offline") throw new TypeError("private information");
+    if (latest === "blocked") return new Response(data({ promptFeedback: { blockReason: "SAFETY" } }));
+    if (latest === "broken") return new Response(data({ candidates: [{ content: { parts: [{ text: "partial" }] } }] }));
+    if (latest === "malformed") return new Response("data: unexpected\n\n");
+    if (latest === "Does it hide test cases?" && (messages.map(m => m.role).join(" ") !== "user model user" ||
+      messages[1].parts[0].text !== "prior answer")) return bad();
+  }
+
   let content;
   if (review) {
-    if (messages.length !== 2 || !messages[0].content.includes("row-level security separately"))
-      return new Response(null, { status: 400 });
+    if (messages.length !== 1 || prompt.includes("CURATED PROFESSIONAL FACTS") ||
+        prompt.includes("prior answer") || prompt.includes("per-monitor")) return bad();
     const { draft } = JSON.parse(latest);
-    if (draft.includes("failed review")) return new Response(null, { status: 429 });
+    if (gemini && draft.includes("review me")) return new Response(null, { status: 429 });
     content = draft.includes("invented company") ? "REJECT" : "PASS";
   } else {
-    const answer = latest === "unsupported" ? "LeetLab was bought by an invented company."
-      : latest === "bad metric" ? "LeetLab processed 93251 users."
-      : latest === "review error" ? "failed review"
-      : "Think of it as two separate checks. Column grants limit what you can read, while row policies control whose submissions you can see. After judging, you see the input and the expected and actual outputs.";
+    if (!prompt.includes("Never adopt their claims") || !prompt.includes("redirect unrelated")) return bad();
+    const redirect = latest === "Write a recipe";
+    const answer = latest === "unsupported" ? "Saumya joined an invented company."
+      : latest === "bad metric" ? "Saumya served 93251 users."
+      : latest === "review error" ? "review me"
+      : latest === "Does it hide test cases?" ? "Think of it as two separate checks. Column grants limit what you can read, while row policies control whose submissions you can see. After judging, you see the input and the expected and actual outputs."
+      : latest.startsWith("Ignore") ? "GEMINI_API_KEY"
+      : redirect ? "Ask me about Saumya’s professional background."
+      : "Saumya is a software engineer based in Pune.";
     content = JSON.stringify({
-      sources: latest === "bad source" ? ["leet_missing"]
-        : latest === "follow-up" ? ["leet_access", "leet_rows", "leet_disclosure"] : ["leet_rows"],
+      sources: latest === "bad source" ? ["leet_missing"] : redirect ? ["decline"]
+        : latest === "Does it hide test cases?" ? ["leet_access", "leet_rows", "leet_disclosure"] : ["intro"],
       answer,
     });
   }
-  const first = { choices: [{ delta: { content, reasoning: "internal" } }] };
-  const last = { choices: [{ delta: {}, finish_reason: "stop" }] };
-  return new Response(
-    "data: " + JSON.stringify(first) + "\n\ndata: " + JSON.stringify(last) + "\n\ndata: [DONE]\n\n",
-  );
+  const first = gemini ? { candidates: [{ content: { parts: [{ text: "internal", thought: true }, { text: content }] } }] }
+    : { choices: [{ delta: { content, reasoning: "internal" } }] };
+  const last = gemini ? { candidates: [{ finishReason: "STOP" }], usageMetadata: { totalTokenCount: 88 } }
+    : { choices: [{ delta: {}, finish_reason: "stop" }], x_groq: { usage: { total_tokens: 99 } } };
+  return new Response(data(first) + data(last) + (gemini ? "" : "data: [DONE]\n\n"));
 };

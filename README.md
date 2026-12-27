@@ -49,17 +49,19 @@ If you already have a local environment file, add any missing values there. Othe
 
 | Server variable | Value |
 | --- | --- |
-| `GROQ_API_KEY` | Private Groq API key |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` is the tested model. Other models may support different reasoning options. |
+| `GEMINI_API_KEY` | Private Google AI Studio key |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+| `GROQ_API_KEY` | Private Groq key |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` |
 
-Keep both variables server-side. Never commit credentials or use a `NEXT_PUBLIC_` prefix. To test the connection, type a question outside the suggested list. Suggested questions and their exact aliases bypass Groq.
+Keep all four variables server-side. Never commit credentials or use a `NEXT_PUBLIC_` prefix. To test the connection, type a question outside the suggested list. If a key or model is absent, that provider is skipped. Suggested questions and their exact aliases work even if both providers are unavailable.
 
 ## How Ask Me works
 
 Suggested questions resolve locally using [the FAQ](src/lib/faq.ts). Typed matches ignore case, extra whitespace and trailing punctuation. For everything else, the browser sends a same-origin `POST /api/ask-me` to a [Next.js Route Handler](src/app/api/ask-me/route.ts).
 
 1. **Select evidence.** The [knowledge base](src/server/knowledge.ts) combines profile facts with 63 [reviewed statements](src/server/projects.ts) from eight project repositories. The records ship with the function. [Selection](src/server/selection.ts) narrows the records for named projects and supports comparisons. Earlier messages help resolve follow-ups. Professional claims must come from the records.
-2. **Write a reply.** Groq generates a conversational draft and identifies the records supporting it. The draft and source IDs stay on the server during review.
+2. **Write a reply.** The [provider service](src/server/ai.ts) starts with Gemini and uses Groq for eligible failures. Both [REST adapters](src/server/providers.ts) stream a conversational draft and its supporting record IDs over server-sent events. The draft and source IDs stay on the server during review.
 3. **Check the claims.** [Grounding checks](src/server/grounding.ts) validate source IDs, numbers, links, email addresses and known technical overstatements. A second model call reviews the draft against the cited records without the conversation history.
 4. **Stream the result.** After approval, the server streams the original wording as newline-delimited JSON (NDJSON). A rejected or malformed draft gets an uncertainty response. If the request fails, the UI keeps the question available to retry.
 
@@ -68,13 +70,27 @@ Review adds latency and can still miss an incorrect inference or reject a valid 
 <details>
 <summary>Request limits, privacy and provider usage</summary>
 
-- A session holds up to 20 questions. Each custom request sends at most five earlier question–answer pairs and the new question. The handler validates origin headers, alternating roles and a 24,000-byte body limit. Questions and replies are capped at 600 and 3,200 characters respectively.
-- Each custom question can use two [Groq requests](https://console.groq.com/docs/api-reference). Draft and review have budgets of 800 and 600 completion tokens. Both use low [reasoning effort](https://console.groq.com/docs/reasoning) and share a 24-second deadline within a 30-second function budget.
-- Each warm function instance allows up to 10 validated requests per minute per client IP, with an overall cap. Local development shares one bucket. Counters reset on cold starts and are independent across instances.
-- Closing Ask Me aborts the client request. Cancellation upstream depends on the host. Switching apps or minimizing preserves the conversation. Closing the window or reloading clears it from app memory.
-- The app does not persist or log conversations. Custom questions and recent turns go to Groq. Check [Groq data controls](https://console.groq.com/docs/your-data) and provider spending limits before public use.
+- Each session holds up to 20 questions. Requests contain up to four previous pairs and the current question. The server validates origin, alternating roles, a 24,000-byte body, 1,500 characters per question and 3,200 per reply. It trims the oldest complete pairs to fit 4,000 conversation characters. The draft prompt and conversation together fit 14,000 characters. These are character budgets, so token counts vary.
+- A typical answer needs two provider calls. Twelve Gemini calls allow about six fully reviewed replies per minute per warm instance. The reviewer sees only the draft and its cited evidence. If just the review encounters a transient failure, Groq reviews the existing draft.
+- The service uses [Gemini streaming](https://aistudio.google.com/api-reference/generate-content/stream-generate-content) with [Flash-Lite’s minimal thinking default](https://ai.google.dev/gemini-api/docs/gemini-3) and omits [ignored sampling controls](https://ai.google.dev/gemini-api/docs/text-generation). Gemini gets 512 draft tokens and 128 review tokens. [Groq GPT-OSS](https://console.groq.com/docs/model/openai/gpt-oss-120b) uses [low reasoning effort](https://console.groq.com/docs/reasoning), 0.3 draft temperature and 0 for review. Its 800 and 600 token budgets include reasoning.
+- Gemini gets up to 14 seconds. Both providers share 24 seconds inside the [30-second function](https://vercel.com/docs/functions/configuring-functions/duration). HTTP 408, 429, 500, 502, 503, 504, timeouts and transport interruptions can switch the request to Groq once. An incomplete private draft is discarded. No provider switch occurs after public output starts. A blocked response, invalid request, rejected draft or invalid credentials cannot trigger a second provider attempt.
+- Provider cooldowns respect Retry-After, Gemini RetryInfo and exhausted Groq quota reset headers. Defaults are 60 seconds after a 429 and five seconds after other transient failures. Check the actual [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits) and [Groq limits](https://console.groq.com/docs/rate-limits) for your accounts. Daily and token allowances can run out before the request caps.
+- Closing Ask Me aborts the browser request. The handler propagates cancellation when the host signals it. Minimizing preserves the conversation. Closing the window or reloading clears it from app memory.
+- Custom questions and recent context can go to Google or Groq. Avoid submitting sensitive information. The app records sanitized operational events without message text, IP addresses, keys or provider error bodies. Review [Google’s terms](https://ai.google.dev/gemini-api/terms) and [Groq data controls](https://console.groq.com/docs/your-data) before public use.
 
 </details>
+
+### Optional server settings
+
+| Variable | Default | Meaning |
+| --- | ---: | --- |
+| `ASK_IP_RPM` | 5 | Validated requests per client IP in a rolling minute |
+| `ASK_IP_CONCURRENCY` | 1 | Concurrent generations per client IP |
+| `GEMINI_RPM` | 12 | Gemini calls per rolling minute, including reviews |
+| `GROQ_RPM` | 10 | Groq calls per rolling minute, including reviews |
+| `ASK_OUTPUT_TOKENS` | 512 | Draft token target, up to 1,024. Groq reserves another 288 for reasoning. |
+
+The [limiter](src/server/limit.ts) uses Vercel’s forwarded IP and a shared local bucket during development. It also caps each instance at 2,000 validated requests per minute. Application limits return HTTP 429 before any external call. Provider limits can route an eligible request to Groq. All counters and cooldowns are local to one warm process. They reset on cold starts and cannot enforce a deployment-wide quota across replicas. Keep headroom below account quotas and monitor the provider dashboards. Strict shared limits would require a shared counter or platform rule. No new infrastructure is required here.
 
 ## Maintain the portfolio
 
@@ -102,7 +118,7 @@ npm run test:api
 npm start
 ```
 
-Build before running the API suite. It checks the function bundle and runs a production server on port 3268 with a stubbed provider, including a 24-second timeout case. Keep that port free. Use `npm start` for a separate production-mode browser check.
+Build before running the API suite. It checks the function bundle and runs a production server on port 3268 with stubbed Gemini and Groq endpoints, including a 24-second timeout case. Keep that port free. Use `npm start` for a separate production-mode browser check.
 
 For motion changes, test all five apps. Minimize and restore a window with text entered, reverse a minimize in progress, then close immediately after restoring. Check for a flash, a leftover canvas or lost input. Repeat with reduced motion enabled and at a phone viewport.
 
@@ -112,20 +128,20 @@ For motion changes, test all five apps. Minimize and restore a window with text 
 
 The desktop, static routes, résumé and streaming API share **one Vercel project**. Keep the existing Git connection, Next.js preset and custom domains. No separate backend, database, API origin or custom rewrites are required.
 
-1. Set `GROQ_API_KEY` and `GROQ_MODEL` under **Settings → Environment Variables** for Production and any Preview environments that need custom answers. Paste each value alone, without quotes, the variable name or a `Bearer` prefix.
+1. Set `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY` and `GROQ_MODEL` under **Settings → Environment Variables** for Production and any Preview environments that need custom answers. Vercel does not import local `.env` values automatically. Paste each value alone, without quotes, the variable name or a `Bearer` prefix.
 2. Deploy through the existing `main` branch integration. Redeploy after changing environment variables.
-3. Check the production commit and domain aliases, then verify direct project links, the PDF, social previews and a typed question on [saumyajha.xyz](https://saumyajha.xyz/). A live custom question consumes Groq quota.
+3. Check the production commit and domain aliases, then verify direct project links, the PDF, social previews and a typed question on [saumyajha.xyz](https://saumyajha.xyz/). A live custom question consumes provider quota.
 
 ### Troubleshoot custom answers
 
-Search Vercel runtime logs for `[ask-me]`. The browser shows a generic error. Logs identify the failing stage and omit credentials, visitor messages and provider response bodies.
+Search Vercel runtime logs for `[ask-me]`. Group entries by request ID. Look for provider, stage, elapsed milliseconds, status, token usage when reported and the reason for switching providers.
 
 | Signal | What to check |
 | --- | --- |
-| Route returns `503` | Both variables are present in the deployed environment. |
-| Upstream `401` | The Groq key is valid and has no extra prefix. |
-| Upstream `400` or `404` | The model ID and supported reasoning options match the request. |
-| `429` | Check the local rate limit and Groq quota. |
-| Timeout | Check whether drafting or review exceeded the shared deadline. |
+| `missing_config` | Check the key and model pair in the deployed environment. |
+| `configuration` or `invalid` | Check the upstream HTTP status, API key, model and generation options. |
+| HTTP 429 from Ask Me | Wait for the application limit or previous generation to clear. |
+| `quota`, `soft_limit` or `cooldown` | Check provider dashboards and the configured per-minute caps. |
+| `timeout` or HTTP 503 from Ask Me | Check drafting and review latency, remaining provider capacity and configuration. The visitor can retry or choose a local answer. |
 
 [Implementation plan](docs/implementation.md) · [Verification notes](docs/verification.md) · [Vercel streaming guide](https://vercel.com/docs/functions/streaming-functions)

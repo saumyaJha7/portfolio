@@ -30,7 +30,7 @@ const common = {
   leetcode: "Saumya’s LeetCode profile is " + site.leetcode,
   resume: "Saumya’s résumé is available at " + site.url + site.resumeUrl,
   portfolio: "SaumyaOS is Saumya’s Next.js portfolio. Finder opens case studies, Safari previews sites, Contacts has professional links, and Terminal supports local portfolio commands.",
-  assistant: "Ask Me answers common questions locally. For custom questions Groq writes an original reply based on reviewed portfolio facts. The server checks the sources and requests a separate factual review before showing the reply. Chat history stays in memory until the window closes or the page reloads.",
+  assistant: "Ask Me answers common questions locally. For custom questions Gemini or, when unavailable, Groq writes an original reply based on reviewed portfolio facts. The server checks the sources and requests a separate factual review before showing the reply. Chat history stays in memory until the window closes or the page reloads.",
   featured: "Saumya’s four featured projects are LeetLab, a mobile coding app, Jarvis, a voice scheduler, AI Study Buddy, a PDF study assistant, and DebtGuardian, a debt consultation demo.",
   archive: "Saumya’s additional projects include Cron Job Monitor, tweetTube, NextJs Auth and Expense Tracker.",
   fit: "Saumya’s backend work includes a code judge for LeetLab, a PDF processing pipeline for AI Study Buddy and incident detection for Cron Job Monitor.",

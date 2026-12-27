@@ -1,9 +1,9 @@
 export type Message = { role: "user" | "assistant"; content: string };
 
-export const questionLimit = 600;
+export const questionLimit = 1500;
 export const answerLimit = 3200;
 export const bodyLimit = 24000;
-export const contextLimit = 11;
+export const contextLimit = 9;
 export const sessionLimit = 40;
 
 export function contextFor(messages: Message[]) {
