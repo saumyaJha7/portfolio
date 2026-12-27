@@ -19,11 +19,10 @@
   top: max(0px, (100% - var(--h))/2);
   border-radius: 15px;
   overflow: hidden;
-  background: #fff;
+  background: var(--window-background);
+  color: var(--text-primary);
   outline: none;
-  box-shadow:
-    0 6px 14px #21052332,
-    0 0 0 1px #23031e29;
+  box-shadow: var(--shadow-window);
   transform-origin: top left;
 }
 .window[inert] {
@@ -34,9 +33,7 @@
   flex-direction: column;
 }
 .window[data-active="true"] {
-  box-shadow:
-    0 10px 22px #29052745,
-    0 0 0 1px #15051633;
+  box-shadow: var(--shadow-active);
 }
 .window[data-max="true"] {
   inset: 0;
@@ -55,10 +52,10 @@
   position: relative;
   height: 46px;
   flex-shrink: 0;
-  background: #f7f8fa;
-  border-bottom: 1px solid var(--line);
+  background: var(--title-bar);
+  border-bottom: 1px solid var(--border-subtle);
   cursor: grab;
-  color: #4a4e55;
+  color: var(--text-secondary);
   font-size: 14px;
   user-select: none;
   touch-action: none;
@@ -111,6 +108,7 @@
   --color: #28c840;
 }
 .lights svg {
+  z-index: 1;
   width: 10px;
   height: 10px;
   color: #000a;
@@ -130,6 +128,7 @@
   overscroll-behavior: contain;
 }
 .app-message {
+  color: var(--text-muted);
   margin: auto;
   padding: 22px;
 }
@@ -144,16 +143,6 @@
 }
 .resize:hover {
   background: repeating-linear-gradient(-45deg, transparent 0 3px, #8887 3px 4px);
-}
-.window:is([data-app="ask"], [data-app="terminal"], [data-app="safari"]) {
-  background: #1c1c1e;
-  color: #f7f7f8;
-  --line: #ffffff15;
-  color-scheme: dark;
-}
-.window:is([data-app="ask"], [data-app="terminal"], [data-app="safari"]) .titlebar {
-  background: #2b2b2e;
-  color: #eee;
 }
 @media (pointer: coarse) {
   .lights button {
@@ -205,12 +194,6 @@
   }
 }
 @media (max-height: 500px) {
-  .desktop[data-busy="true"] {
-    --bar: 0px;
-  }
-  .desktop[data-busy="true"] .menu {
-    display: none;
-  }
   .desktop[data-busy="true"]:has(input:focus) {
     --dock: 0px;
   }
@@ -220,15 +203,16 @@
 }
 .desktop dialog {
   margin: 15vh auto 0;
-  border: 1px solid #fff9;
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
   border-radius: 16px;
-  box-shadow: 0 25px 80px #20072e63;
+  box-shadow: var(--shadow-popover);
   width: min(92%, 540px);
-  background: #fffffff5;
+  background: var(--popover);
   backdrop-filter: blur(25px);
 }
 .desktop dialog::backdrop {
-  background: #05051842;
+  background: var(--overlay);
 }
 .desktop dialog[open] {
   animation: enter-search 155ms cubic-bezier(.18,.78,.2,1);
@@ -241,7 +225,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.search-panel > div:focus-within {
+  border-color: var(--focus-ring);
 }
 .search-panel input {
   min-width: 0;
@@ -268,14 +255,16 @@
   cursor: pointer;
 }
 .search-panel li:hover {
-  background: #e6eaf4;
+  background: var(--hover);
 }
 .search-panel li[aria-selected="true"] {
-  background: var(--blue);
-  color: white;
+  background: var(--accent-fill);
+  color: var(--on-accent);
 }
 .search-panel small {
   display: flex;
   align-items: center;
-  opacity: 0.88;
+}
+.search-panel li:not([aria-selected="true"]) small {
+  color: var(--text-muted);
 }

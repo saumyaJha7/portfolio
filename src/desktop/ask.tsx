@@ -86,6 +86,9 @@ export default function Ask() {
       <div
         ref={log}
         className="transcript"
+        tabIndex={0}
+        role="region"
+        aria-label="Chat history"
         onScroll={(e) => {
           const el = e.currentTarget;
           follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 70;

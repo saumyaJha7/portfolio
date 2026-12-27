@@ -1,17 +1,15 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/geist-mono";
+@import "../desktop/theme.css";
 @import "../desktop/windows.css";
 
 :root {
-  --blue: #0066d6;
-  --muted: #596272;
-  --line: #dfe2e7;
   --mono: "Geist Mono Variable", Consolas, monospace;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Manrope Variable", sans-serif;
   font-size: 15px;
-  color: #17191f;
-  background: #422e74;
+  color: var(--text-primary);
+  background: var(--desktop-background);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -28,10 +26,14 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
 :focus-visible {
-  outline: 3px solid #0084ff;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 2px var(--surface-primary);
 }
 svg {
   flex-shrink: 0;
@@ -44,10 +46,11 @@ svg {
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  background: #e81e52 url(/pacific.svg) center/100% 100% no-repeat;
+  background: var(--desktop-background) url(/pacific.svg) center/100% 100% no-repeat;
 }
 .wallpaper {
   position: absolute;
+  z-index: -2;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -58,6 +61,14 @@ svg {
 }
 .desktop:has(> .wallpaper[data-ready]) {
   background-image: none;
+}
+:root[data-theme="dark"] .desktop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(155deg, #16123c80, #1c103470 46%, #090f30a3);
 }
 .menu,
 .status,
@@ -74,8 +85,8 @@ svg {
   user-select: none;
   height: var(--bar);
   padding: 0 clamp(10px, 1.1vw, 25px);
-  color: #100e18;
-  background: #ffffff80;
+  color: var(--text-primary);
+  background: var(--menu-background);
   font-size: clamp(14px, 1.09vw, 18px);
   font-weight: 500;
 }
@@ -84,10 +95,22 @@ svg {
   padding: 0 clamp(10px, 0.86vw, 17px);
   height: 85%;
   border-radius: 6px;
+  transition: background-color 120ms;
 }
 .menu > a:hover,
 .menu button:hover {
-  background: #ffffff45;
+  background: var(--menu-hover);
+}
+.menu button:active {
+  background: var(--menu-active);
+}
+.menu :focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+:root[data-theme="dark"] .to-dark,
+:root:not([data-theme="dark"]) .to-light {
+  display: none;
 }
 .menu .brand {
   font-weight: 700;
@@ -102,9 +125,15 @@ svg {
 }
 .status {
   margin-left: auto;
-  gap: 0.4em;
+  height: 100%;
+  gap: 0.25em;
   padding-right: 0.6em;
   font-variant-numeric: tabular-nums;
+}
+.status button {
+  justify-content: center;
+  padding: 0;
+  width: max(34px, 2.4em);
 }
 .network {
   order: -1;
@@ -161,13 +190,13 @@ svg {
   padding-inline: clamp(8px, 1vw, 16px);
   border: 1px solid #ffffff80;
   border-radius: 8px;
-  background: #ffffff24;
+  background: var(--shortcut-background);
   font-size: clamp(13px, 1vw, 16px);
   font-weight: 600;
   transition: background-color 120ms;
 }
 .hero-actions button:hover {
-  background: #ffffff45;
+  background: var(--shortcut-hover);
 }
 @media (max-width: 360px), (max-height: 500px) and (max-width: 900px) {
   .hero-actions svg {
@@ -219,7 +248,7 @@ svg {
   background: #190b3930;
 }
 .folders a:is(:active, :focus) span {
-  background: #005ed7;
+  background: var(--accent-fill);
 }
 .folders a:hover img,
 .work-grid a:hover img {
@@ -246,11 +275,9 @@ svg {
   transform: scaleX(var(--spread, 1));
   z-index: -1;
   border-radius: calc(var(--icon) * 0.41);
-  background: linear-gradient(110deg, #ffffff52, #fff3);
-  border: 1px solid #ffffff4d;
-  box-shadow:
-    0 12px 28px #40043230,
-    inset 0 1px 1px #ffffff33;
+  background: var(--dock-background);
+  border: 1px solid var(--dock-border);
+  box-shadow: var(--dock-shadow);
 }
 .dock button {
   position: relative;
@@ -266,6 +293,7 @@ svg {
   height: var(--icon);
 }
 .ask-badge {
+  color: #17191f;
   margin: calc(var(--icon) * 0.035) 1px;
   gap: 0.52em;
   border-radius: calc(var(--icon) * 0.225);
@@ -291,7 +319,7 @@ svg {
   height: 82%;
   left: calc(var(--icon) * -0.18);
   top: 9%;
-  background: #47203c38;
+  background: var(--dock-divider);
   width: 1px;
 }
 .dock button[data-open="true"]:after {
@@ -302,14 +330,17 @@ svg {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #29142d9e;
+  background: var(--dock-indicator);
 }
 .dock button[aria-pressed="true"]:after {
   background: white;
+  width: 8px;
+  left: calc(50% - 4px);
+  border-radius: 3px;
 }
 .dock button[data-minimized="true"]:after {
   background: transparent;
-  border: 1px solid #29142dbd;
+  border: 1px solid var(--dock-indicator);
 }
 .tip {
   position: absolute;
@@ -318,9 +349,9 @@ svg {
   transform: translate(-50%, 5px);
   opacity: 0;
   pointer-events: none;
-  background: #fffffff0;
-  border: 1px solid #fff7;
-  box-shadow: 0 3px 15px #11072030;
+  background: var(--popover);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-item);
   padding: 3px 10px;
   font-size: 13px;
   font-weight: 550;
@@ -383,8 +414,7 @@ svg {
     gap: 0;
   }
   .status button {
-    min-width: 34px;
-    justify-content: center;
+    width: clamp(34px, 10vw, 44px);
   }
   .network,
   .status time {
@@ -428,6 +458,14 @@ svg {
   }
   .desktop[data-busy="true"] .home {
     visibility: hidden;
+  }
+}
+@media (max-width: 365px) {
+  .menu > a {
+    padding-inline: 1vw;
+  }
+  .brand svg {
+    display: none;
   }
 }
 @media (max-width: 700px) and (max-height: 580px) {
@@ -515,5 +553,26 @@ svg {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .wallpaper,
+  .desktop::before {
+    display: none;
+  }
+  .desktop .window,
+  .desktop .dock::before,
+  .desktop .profiles a,
+  .desktop .lights button:before {
+    border: 1px solid CanvasText;
+  }
+  .desktop .lights svg {
+    color: ButtonText;
+    opacity: 1;
+  }
+  .desktop :is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"]),
+  .desktop :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

@@ -58,7 +58,9 @@ function snapshot(panel: HTMLElement, box: DOMRect) {
     ":root{background:transparent!important}*{animation:none!important;transition:none!important}";
   copy.prepend(sheet);
   const html = new XMLSerializer().serializeToString(copy);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+  // The detached SVG has its own :root and cannot inherit the desktop theme.
+  const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" data-theme="${theme}" width="${box.width}" height="${box.height}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
   const image = new Image();
   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   return {

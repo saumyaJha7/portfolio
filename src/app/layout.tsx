@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { themeScript } from "@/desktop/theme";
 import { site } from "@/lib/content";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
@@ -63,7 +64,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <script
           type="application/ld+json"

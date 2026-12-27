@@ -1,0 +1,138 @@
+:root {
+  color-scheme: light;
+  --desktop-background: #e81e52;
+  --window-background: #fff;
+  --surface-primary: var(--window-background);
+  --surface-secondary: #f3f5f8;
+  --title-bar: #f7f8fa;
+  --sidebar-background: var(--title-bar);
+  --text-primary: #17191f;
+  --text-secondary: #3c4553;
+  --text-muted: #596272;
+  --border-subtle: #dfe2e7;
+  --border-control: #ccd2db;
+  --icon-border: #00000012;
+  --accent: #075ec8;
+  --accent-fill: #0863cd;
+  --on-accent: #fff;
+  --focus-ring: #0067dc;
+  --hover: #e6eaf1;
+  --selected: #dceaff;
+  --selected-text: #084da9;
+  --input-background: var(--surface-primary);
+  --button-background: var(--surface-secondary);
+  --message-outgoing: var(--accent-fill);
+  --message-incoming: var(--surface-secondary);
+  --success: #086a47;
+  --warning: #bd6900;
+  --error: #a52930;
+  --error-surface: #ffebeb;
+  --document-canvas: #e4e7eb;
+  --menu-background: #ffffff99;
+  --menu-hover: #ffffff59;
+  --menu-active: #ffffff8c;
+  --shortcut-background: #340c385e;
+  --shortcut-hover: #340c3880;
+  --dock-background: linear-gradient(110deg, #ffffff52, #fff3);
+  --dock-border: #ffffff4d;
+  --dock-shadow: 0 12px 28px #40043230, inset 0 1px 1px #ffffff33;
+  --dock-indicator: #29142d;
+  --dock-divider: #47203c45;
+  --popover: #fffffff5;
+  --overlay: #05051842;
+  --shadow-popover: 0 10px 38px #20072e38;
+  --shadow-window: 0 6px 14px #21052332, 0 0 0 1px #23031e29;
+  --shadow-active: 0 10px 22px #29052745, 0 0 0 1px #15051633;
+  --shadow-item: 0 3px 12px #1e365421;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #37415169;
+  --scrollbar-hover: #37415199;
+  --scrollbar-active: #374151bf;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desktop-background: #281b47;
+  --window-background: #1d1e22;
+  --surface-secondary: #2b2d33;
+  --title-bar: #27282e;
+  --sidebar-background: #24252b;
+  --text-primary: #f5f5f7;
+  --text-secondary: #d9dce5;
+  --text-muted: #b0b6c4;
+  --border-subtle: #3a3c44;
+  --border-control: #505460;
+  --icon-border: #ffffff26;
+  --accent: #7cbcff;
+  --accent-fill: #1265ce;
+  --focus-ring: #83c5ff;
+  --hover: #393c45;
+  --selected: #243f65;
+  --selected-text: #c1dfff;
+  --input-background: #191a1e;
+  --success: #79dfb4;
+  --warning: #ffb857;
+  --error: #ffb1b5;
+  --error-surface: #4b252c;
+  --document-canvas: #15161a;
+  --menu-background: #111320b8;
+  --menu-hover: #ffffff1f;
+  --menu-active: #ffffff36;
+  --shortcut-background: #160f2c4d;
+  --shortcut-hover: #160f2c80;
+  --dock-background: linear-gradient(110deg, #222439c9, #191b2ba6);
+  --dock-border: #ffffff38;
+  --dock-shadow: 0 12px 28px #07081759, inset 0 1px 1px #ffffff1c;
+  --dock-indicator: #c6c9db;
+  --dock-divider: #ffffff42;
+  --popover: #26272df7;
+  --overlay: #03041180;
+  --shadow-popover: 0 10px 38px #0006;
+  --shadow-window: 0 6px 14px #0004, 0 0 0 1px #ffffff25;
+  --shadow-active: 0 10px 22px #0006, 0 0 0 1px #ffffff45;
+  --shadow-item: 0 3px 12px #0004;
+}
+
+:root[data-theme="dark"],
+.terminal {
+  --scrollbar-thumb: #ffffff69;
+  --scrollbar-hover: #ffffff99;
+  --scrollbar-active: #ffffffbf;
+}
+
+/* Keep native touch and high-contrast scrollbars. Standard properties
+   override the WebKit parts in Chromium, so use one path per engine. */
+@media (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports selector(::-webkit-scrollbar) {
+    .desktop ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .desktop ::-webkit-scrollbar-track,
+    .desktop ::-webkit-scrollbar-corner {
+      background: var(--scrollbar-track);
+    }
+    .desktop ::-webkit-scrollbar-button {
+      display: none;
+    }
+    .desktop ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 8px;
+    }
+    .desktop ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-hover);
+    }
+    .desktop ::-webkit-scrollbar-thumb:active {
+      background: var(--scrollbar-active);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .desktop * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+    .desktop :is(:hover, :focus-within) {
+      scrollbar-color: var(--scrollbar-hover) var(--scrollbar-track);
+    }
+  }
+}

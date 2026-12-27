@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { Layers, Search, Wifi, WifiOff } from "lucide-react";
+import { Layers, Moon, Search, Sun, Wifi, WifiOff } from "lucide-react";
+import { toggleTheme } from "./theme";
 import { appIds, apps, pages, type AppId, type Frame } from "./registry";
 import { AppIcon } from "./art";
 import { useDock } from "./use-dock";
@@ -77,6 +78,16 @@ export function Menu({ launch, search }: { launch: Launch; search: () => void })
         Resume
       </a>
       <div className="status">
+        <button type="button" className="theme-toggle" title="Toggle light and dark mode" onClick={toggleTheme}>
+          <span className="to-dark">
+            <Moon aria-hidden />
+            <span className="sr-only">Switch to dark mode</span>
+          </span>
+          <span className="to-light">
+            <Sun aria-hidden />
+            <span className="sr-only">Switch to light mode</span>
+          </span>
+        </button>
         <button id="spotlight" onClick={search} title="Search portfolio (/)">
           <Search aria-hidden />
         </button>

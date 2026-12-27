@@ -12,23 +12,23 @@
   height: 41px;
   display: grid;
   place-items: center;
-  color: #606875;
+  color: var(--text-muted);
   border-radius: 8px;
 }
 .find:hover {
-  background: #e9ebf0;
+  background: var(--hover);
 }
 .sidebar {
   flex: 0 0 var(--sidebar);
-  background: #f7f8fa;
-  border-right: 1px solid var(--line);
+  background: var(--sidebar-background);
+  border-right: 1px solid var(--border-subtle);
   padding: 19px 12px;
   overflow: auto;
   font-size: 14px;
 }
 .sidebar h2 {
   font-size: 12px;
-  color: #646d7d;
+  color: var(--text-muted);
   font-weight: 620;
   margin: 0 0 5px 9px;
 }
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #374150;
+  color: var(--text-secondary);
   font-weight: 550;
   border-radius: 7px;
   padding: 9px 10px;
@@ -47,14 +47,18 @@
 }
 .sidebar a:hover,
 .work-grid a:hover {
-  background: #e9edf2;
+  background: var(--hover);
 }
 .sidebar a[aria-current] {
-  background: #dceaff;
-  color: #0755cc;
+  font-weight: 700;
+  background: var(--selected);
+  color: var(--selected-text);
 }
 .sidebar svg {
-  color: #0276f6;
+  color: var(--accent);
+}
+.sidebar a[aria-current] svg {
+  color: currentColor;
 }
 .sidebar img {
   width: 18px;
@@ -99,12 +103,12 @@
 }
 .archive {
   margin: 0 24px 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   font-size: 14px;
 }
 .archive summary {
   padding: 14px 0;
-  color: var(--muted);
+  color: var(--text-muted);
   font-weight: 550;
   cursor: pointer;
 }
@@ -112,13 +116,13 @@
   display: grid;
   padding: 8px 0;
   gap: 3px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .archive b,
 .inline-link,
 .post small,
 .return {
-  color: var(--blue);
+  color: var(--accent);
 }
 .document {
   max-width: 810px;
@@ -144,7 +148,7 @@
 .document p,
 .document ul {
   margin: 10px 0;
-  color: #414854;
+  color: var(--text-secondary);
 }
 .document ul {
   list-style: disc;
@@ -155,20 +159,20 @@
 }
 .document small {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-muted);
   display: block;
 }
 .document section {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-subtle);
   padding: 14px 0;
 }
 .document .availability {
-  color: #0c724a;
+  color: var(--success);
   font-weight: 600;
   font-size: 14px;
 }
 .document .scope {
-  border-left: 3px solid #ffae26;
+  border-left: 3px solid var(--warning);
   padding-left: 10px;
   font-size: 14px;
 }
@@ -207,26 +211,25 @@
   border-radius: 8px;
   padding: 8px 13px;
   font-size: 14px;
-  background: #ecf3ff;
-  color: #075aca;
+  background: var(--selected);
+  color: var(--selected-text);
 }
 .actions a:first-child {
-  background: var(--blue);
-  color: white;
+  background: var(--accent-fill);
+  color: var(--on-accent);
 }
 .actions svg {
   width: 16px;
   height: 16px;
 }
-.actions a:hover,
-.profiles a:hover {
+.actions a:hover {
   filter: brightness(0.92);
 }
 .phones,
 .browser-screen,
 .document figure {
   border-radius: 12px;
-  background: #f2f5fa;
+  background: var(--surface-secondary);
   margin: 20px 0;
   width: 100%;
 }
@@ -244,7 +247,7 @@
   width: 100%;
   height: auto;
   border-radius: 12px;
-  box-shadow: 0 3px 12px #1e365421;
+  box-shadow: var(--shadow-item);
 }
 .document figure {
   padding: 16px;
@@ -257,7 +260,7 @@
 }
 .flow span {
   display: block;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .document figcaption {
   font-size: 14px;
@@ -268,7 +271,7 @@
   align-items: center;
   gap: 22px;
   padding: 23px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .post img {
   width: 29%;
@@ -283,17 +286,17 @@
   margin: 4px 0;
 }
 .post small {
-  color: var(--blue);
+  color: var(--accent);
 }
 .resume {
-  background: #e4e6e9;
+  background: var(--document-canvas);
   padding: 0 15px 15px;
   min-height: 100%;
 }
 .resume .actions {
   position: sticky;
   top: 0;
-  background: #e4e6e9ed;
+  background: var(--document-canvas);
   margin: 0;
   padding: 10px 0;
   justify-content: center;
@@ -303,7 +306,7 @@
   max-width: 850px;
   width: 100%;
   margin: auto;
-  box-shadow: 0 2px 10px #0001;
+  box-shadow: var(--shadow-item);
 }
 @container (max-width:650px) {
   .finder {
@@ -312,7 +315,7 @@
   .sidebar {
     display: flex;
     border: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--border-subtle);
     flex: 0 0 auto;
     padding: 6px;
     justify-content: space-evenly;
